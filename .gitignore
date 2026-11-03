@@ -1,0 +1,12 @@
+logs/
+*.sig
+*.jobid
+tmp*/
+__pycache__/
+*.pyc
+*.gz
+*.tbi
+*.csi
+*.bcf
+*.vcf
+*.html.tmp
