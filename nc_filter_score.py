@@ -38,14 +38,32 @@ Variant evidence level (strong 3, moderate 2, supporting 1, none 0) = the maximu
 The ChromBPNet level is a property of the variant (same for all its genes); the link type
 tells how the gene is connected to it. The two predictors are reported separately as well.
 
+Cardioid TF motifs (--motif-dir, optional): variants in a promoter window or prioritized by ChromBPNet
+(any model) are intersected with the motif hit calls of every cardioid cluster (<dir>/cardioid_C<n>_<cell
+type>.bed.gz, tabix-indexed; files whose name contains --motif-exclude are skipped). A motif counts when:
+  SNV / MNV   the substituted base(s) fall inside the motif
+  deletion    any deleted base falls inside the motif (the affected motif positions are reported)
+  insertion   the insertion point lies between two bases of the motif
+Columns: MOTIF_HIT (yes / no = tested without overlap / empty = not tested), MOTIF_N (motif names),
+MOTIF_N_SITES, MOTIF_N_CELLTYPES, MOTIF_NAMES and MOTIF_DETAIL (one entry per motif site:
+name|patterns|start|end|strand|max score|effect|clusters). This is a separate prioritization flag:
+it does not change the evidence level.
+
 Scoring axes (not combined): variant (level, predictors), gene (known cardiac link and
 plausibility, from filter_score.annotate_genes), link type, family (segregation tier).
 """
 
 import argparse
+import bisect
+import gzip
 import json
 import math
+import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -112,6 +130,178 @@ def pai_for_gene(detail, gene):
             if np.isnan(best) or abs(s) > abs(best):
                 best = s
     return best
+
+
+# ---------------------------------------------------------------- cardioid TF motifs
+
+MOTIF_COLS = ["MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL"]
+
+
+def motif_files(motif_dir, exclude):
+    """[(path, cluster id 'C7', cell type 'Ventricular CM')] for <dir>/cardioid_C7_Ventricular_CM.bed.gz."""
+    out = []
+    for f in sorted(os.listdir(motif_dir)):
+        if not f.endswith(".bed.gz") or (exclude and exclude in f):
+            continue
+        m = re.match(r"^(?:cardioid_)?(C\d+(?:_\d+)?)(?:_(.+))?\.bed\.gz$", f)
+        cl, ct = (m.group(1), (m.group(2) or "").replace("_", " ")) if m else (f[:-7], "")
+        out.append((os.path.join(motif_dir, f), cl, ct))
+    return out
+
+
+def read_hits(path, regions_bed, regions):
+    """Motif lines of a tabix-indexed BED overlapping the query regions (tabix CLI, pysam, or a full scan)."""
+    if shutil.which("tabix"):
+        r = subprocess.run(["tabix", "-R", regions_bed, path], capture_output=True, text=True)
+        if r.returncode == 0:
+            return set(r.stdout.splitlines())
+        log(f"WARNING: tabix failed on {path}: {r.stderr.strip()[:200]}; reading the whole file")
+    try:
+        import pysam
+        tb, out = pysam.TabixFile(path), set()
+        for c, s, e in regions:
+            try:
+                out.update(tb.fetch(c, s, e))
+            except ValueError:
+                pass
+        return out
+    except ImportError:
+        pass
+    by = {}
+    for c, s, e in regions:
+        by.setdefault(c, []).append((s, e))
+    for c in by:
+        by[c].sort()
+    starts = {c: [x[0] for x in v] for c, v in by.items()}
+    out = set()
+    with gzip.open(path, "rt") as fh:
+        for line in fh:
+            f = line.split("\t", 3)
+            if f[0] not in by:
+                continue
+            s, e = int(f[1]), int(f[2])
+            iv, st = by[f[0]], starts[f[0]]
+            i = bisect.bisect_left(st, e)
+            for j in range(max(0, i - 50), i):
+                if iv[j][1] > s:
+                    out.add(line.rstrip("\n"))
+                    break
+    return out
+
+
+def variant_window(pos, ref, alt):
+    """0-based half-open interval of the reference bases changed by the variant, and its kind.
+    Insertions return the two bases around the insertion point (a motif must contain both)."""
+    p0, lr, la = int(pos) - 1, len(ref), len(alt)
+    if lr == la:
+        return p0, p0 + lr, "substituted"
+    if lr > la and ref[:la] == alt:                       # deletion after la anchor bases
+        return p0 + la, p0 + lr, "deleted"
+    if la > lr and alt[:lr] == ref:                       # insertion after the anchor
+        return p0 + lr - 1, p0 + lr + 1, "insertion"
+    return p0, p0 + lr, "changed"
+
+
+def motif_effect(kind, s, e, strand, ws, we):
+    """Text for the motif positions touched by the variant (positions in the motif's own orientation)."""
+    L = e - s
+    a, b = max(s, ws), min(e, we)
+    if kind == "insertion":
+        k = ws - s + 1                                    # inserted after the base at genomic ws
+        k = L - k if strand == "-" else k
+        return f"insertion after bp {k} of {L}"
+    i, j = a - s + 1, b - s
+    if strand == "-":
+        i, j = L - j + 1, L - i + 1
+    rng = f"bp {i}" if i == j else f"bp {i}-{j}"
+    if kind == "deleted" and a == s and b == e:
+        return f"whole motif deleted ({L} bp)"
+    return f"{kind} {rng} of {L}"
+
+
+def annotate_motifs(df, files, exclude_note=""):
+    """Adds the MOTIF_* columns to df (one row per variant). Only promoter or ChromBPNet-prioritized variants are tested."""
+    for c in MOTIF_COLS:
+        df[c] = ""
+    n_prio = pd.to_numeric(df["CBP_N_PRIO"].replace({".": "0", "": "0"}), errors="coerce").fillna(0)
+    lf_any = to_num(df["CBP_LOGFC_ANY"])
+    elig = (df["PROM_GENE"].fillna("").str.strip().isin(["", "."]) == False) | (n_prio > 0) | lf_any.notna()
+    sub = df[elig]
+    if sub.empty or not files:
+        return df, {"tested": 0, "with_hit": 0}
+    wins, regions = {}, []
+    for vid, c, p, rf, al in zip(sub.variant_id, sub.CHROM, sub.POS, sub.REF, sub.ALT):
+        ws, we, kind = variant_window(p, rf, al)
+        wins[vid] = (c, ws, we, kind)
+        regions.append((c, max(0, ws - 1), we + 1))
+    regions = sorted(set(regions))
+    hits = {}          # chrom -> list of (start, end, name, score, strand, cluster)
+    with tempfile.NamedTemporaryFile("w", suffix=".bed", delete=False) as tf:
+        for c, s, e in regions:
+            tf.write(f"{c}\t{s}\t{e}\n")
+        rbed = tf.name
+    try:
+        for path, cl, _ in files:
+            for line in read_hits(path, rbed, regions):
+                f = line.split("\t")
+                if len(f) < 3:
+                    continue
+                name = f[3] if len(f) > 3 else "motif"
+                score = float(f[4]) if len(f) > 4 and f[4] not in ("", ".") else float("nan")
+                strand = f[5] if len(f) > 5 else "."
+                hits.setdefault(f[0], []).append((int(f[1]), int(f[2]), name, score, strand, cl))
+    finally:
+        os.unlink(rbed)
+    for c in hits:
+        hits[c].sort()
+    starts = {c: [h[0] for h in v] for c, v in hits.items()}
+    maxlen = {c: max(h[1] - h[0] for h in v) for c, v in hits.items()}
+    res = {}
+    for vid, (c, ws, we, kind) in wins.items():
+        if c not in hits:
+            res[vid] = None
+            continue
+        hv, st = hits[c], starts[c]
+        lo, hi = bisect.bisect_left(st, ws - maxlen[c]), bisect.bisect_left(st, we)
+        sites = {}
+        for s, e, name, score, strand, cl in hv[lo:hi]:
+            ok = (s <= ws and e >= we) if kind == "insertion" else (s < we and e > ws)
+            if not ok:
+                continue
+            m = re.match(r"^(.*?)\s*\((pos\.[^)]*)\)\s*$", name)
+            fam, pat = (m.group(1), m.group(2)) if m else (name, "")
+            fam = fam.replace("|", "_").replace(";", "_").strip() or "motif"
+            k = (fam, s, e, strand)
+            x = sites.setdefault(k, {"pats": set(), "score": float("-inf"), "cl": set(),
+                                     "eff": motif_effect(kind, s, e, strand, ws, we)})
+            if pat:
+                x["pats"].add(pat)
+            if score == score:
+                x["score"] = max(x["score"], score)
+            x["cl"].add(cl)
+        res[vid] = sites
+    ckey = lambda c: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", c)]
+    rows = {}
+    for vid, sites in res.items():
+        if not sites:
+            rows[vid] = ("no", "0", "0", "0", "", "")
+            continue
+        fam_cl = {}
+        for (fam, *_), x in sites.items():
+            fam_cl.setdefault(fam, set()).update(x["cl"])
+        allcl = set().union(*fam_cl.values())
+        order = sorted(sites.items(), key=lambda kv: (-len(kv[1]["cl"]), -kv[1]["score"]))
+        det = ";".join(f"{fam}|{','.join(sorted(x['pats']))}|{s + 1}|{e}|{strand}|"
+                       f"{'' if x['score'] == float('-inf') else round(x['score'], 1)}|{x['eff']}|{','.join(sorted(x['cl'], key=ckey))}"
+                       for (fam, s, e, strand), x in order)
+        names = ",".join(sorted(fam_cl, key=lambda f: -len(fam_cl[f])))
+        rows[vid] = ("yes", str(len(fam_cl)), str(len(sites)), str(len(allcl)), names, det)
+    vals = df.variant_id.map(rows)
+    m = vals.notna()
+    for i, c in enumerate(MOTIF_COLS):
+        df.loc[m, c] = vals[m].map(lambda t: t[i])
+    stats = {"tested": int(len(wins)), "with_hit": int(sum(1 for v in rows.values() if v[0] == "yes"))}
+    return df, stats
 
 
 # ---------------------------------------------------------------- variant level
@@ -183,6 +373,8 @@ def main():
     ap.add_argument("--pai-moderate", type=float, default=0.2)
     ap.add_argument("--pai-supporting", type=float, default=0.1)
     ap.add_argument("--min-level", choices=["none", "supporting", "moderate", "strong"], default="supporting")
+    ap.add_argument("--motif-dir", default="", help="folder with cardioid_C<n>_<cell type>.bed.gz motif hit calls (+ .tbi) [none]")
+    ap.add_argument("--motif-exclude", default="_save", help="skip motif files whose name contains this [_save]")
     args = ap.parse_args()
 
     sys.path.insert(0, args.snv_pipe_dir)
@@ -227,6 +419,20 @@ def main():
               "CBP_LOGFC_ANY", "CBP_LOGFC_CARDIAC", "CBP_MODEL_ANY", "CBP_MODEL_CARDIAC"):
         if c not in df:
             log(f"WARNING: column {c} missing; treated as empty")
+            df[c] = ""
+
+    motif_stats, motif_clusters = {}, {}
+    if args.motif_dir:
+        if os.path.isdir(args.motif_dir):
+            mf = motif_files(args.motif_dir, args.motif_exclude)
+            motif_clusters = {cl: ct for _, cl, ct in mf}
+            log(f"Motifs: {len(mf)} cell type files in {args.motif_dir}")
+            df, motif_stats = annotate_motifs(df.copy(), mf)
+            log(f"Motifs: {motif_stats['with_hit']} of {motif_stats['tested']} promoter / ChromBPNet variants overlap a motif")
+        else:
+            log(f"WARNING: --motif-dir {args.motif_dir} not found; no motif annotation")
+    for c in MOTIF_COLS:
+        if c not in df:
             df[c] = ""
 
     g = gene_rows(df)
@@ -283,6 +489,7 @@ def main():
                                                   "pai_supporting", "min_level")}
                   | {"min_affected_carriers": min_aff, "max_unaffected_carriers": max_una},
         "samples": samples, "step1_params": p1, "funnel_variants": funnel,
+        "motif_dir": args.motif_dir, "motif_clusters": motif_clusters, "motif_stats_after_frequency": motif_stats,
         "candidates": {"variants": int(len(v)), "rows": int(len(cand)),
                        "by_level": v.var_level.value_counts().to_dict(),
                        "by_best_link": cand.sort_values("best_link_n", ascending=False)
@@ -291,7 +498,8 @@ def main():
                        "PromoterAI_level": cand[cand.PAI_level != "none"].drop_duplicates("variant_id")
                                                .PAI_level.value_counts().to_dict(),
                        "ChromBPNet_level": v[v.CBP_level != "none"].CBP_level.value_counts().to_dict(),
-                       "genes": int(cand.SYMBOL.nunique())},
+                       "genes": int(cand.SYMBOL.nunique()),
+                       "motif_hit": int((v.MOTIF_HIT == "yes").sum())},
     }
     Path(f"{out}.candidates.json").write_text(json.dumps(summary, indent=2))
     log(json.dumps(funnel))
@@ -306,6 +514,7 @@ FRONT = ["variant_id", "CHROM", "POS", "ID", "REF", "ALT", "FILTER", "site_pass"
          "CBP_PRIO", "CBP_N_PRIO", "CBP_N_PRIO_CARDIAC", "CBP_LOGFC_CARDIAC", "CBP_MODEL_CARDIAC",
          "CBP_LOGFC_ANY", "CBP_MODEL_ANY", "CBP_JSD_ANY", "CBP_AAQ_ANY", "CBP_MAX_ABS_LOGFC", "CBP_PRIO_MODELS",
          "gene_e2g_links", "gene_cbp_e2g", "CBP_E2G_N_CELLTYPES",
+         "MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL",
          "MAF", "maf_tier", "gnomADv4_grpmax_joint", "N_FAM", "FAMILIES",
          "seg_tier", "n_affected", "n_affected_carrier", "n_affected_carrier_lowq", "n_affected_hom",
          "n_affected_noncarrier", "n_affected_uncalled", "n_unaffected", "n_unaffected_carrier",

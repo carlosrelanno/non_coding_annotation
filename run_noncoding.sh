@@ -110,6 +110,8 @@ j0=$(submit 0a "$sf0" "$s0" nc0a_annot "$MEM_STEP0A" "" "$ANNOT_OUT/variant_anno
 code1=$(md5 < "$HERE/nc_segregation.py")
 code2=$(cat "$HERE/nc_filter_score.py" "$SNV_PIPE_DIR/filter_score.py" | md5)
 annot_fp=$(ls -l --time-style=+%s "$ANNOT_DIR" "$ANNOT_DIR/tsv" 2>/dev/null | md5)
+motif_fp=none
+[[ -n "${MOTIF_DIR:-}" && -d "${MOTIF_DIR:-}" ]] && motif_fp=$(ls -l --time-style=+%s "$MOTIF_DIR" | md5)
 for fam in "${FAMS[@]}"; do
     echo "$fam"
     sf=$VCF_OUT/$fam.nc.annot.sig
@@ -128,7 +130,7 @@ for fam in "${FAMS[@]}"; do
     [[ -n "$j2" ]] && s1=$s || s1=$(sigof "$sf")
 
     sf=$CAND_OUT/$fam.candidates.sig
-    p2="$MAX_AF ${MAX_UNAFFECTED_FRAC:-0.5} $MIN_AB $MAX_AB $TAU_MIN $CBP_LEVEL_MODELS $CBP_STRONG_LOGFC $CBP_MODERATE_LOGFC $PAI_STRONG $PAI_MODERATE $PAI_SUPPORTING $MIN_LEVEL"
+    p2="${MOTIF_DIR:-} ${MOTIF_EXCLUDE:-_save} $motif_fp $MAX_AF ${MAX_UNAFFECTED_FRAC:-0.5} $MIN_AB $MAX_AB $TAU_MIN $CBP_LEVEL_MODELS $CBP_STRONG_LOGFC $CBP_MODERATE_LOGFC $PAI_STRONG $PAI_MODERATE $PAI_SUPPORTING $MIN_LEVEL"
     s=$(echo "$s1 $p2 $annot_fp $code2" | md5)
     j3=$(submit 2 "$sf" "$s" "nc2_$fam" "$MEM_STEP2" "$j2" "$CAND_OUT/$fam.candidates.json" python3 "$HERE/nc_filter_score.py" \
         --family "$fam" --input "$SEG_OUT/$fam.nc.segregation.tsv.gz" --annot-dir "$ANNOT_DIR" \
@@ -136,7 +138,7 @@ for fam in "${FAMS[@]}"; do
         --max-af "$MAX_AF" --max-unaffected-frac "${MAX_UNAFFECTED_FRAC:-0.5}" --min-ab "$MIN_AB" --max-ab "$MAX_AB" --tau-min "$TAU_MIN" \
         --cbp-models "$CBP_LEVEL_MODELS" --cbp-strong "$CBP_STRONG_LOGFC" --cbp-moderate "$CBP_MODERATE_LOGFC" \
         --pai-strong "$PAI_STRONG" --pai-moderate "$PAI_MODERATE" --pai-supporting "$PAI_SUPPORTING" \
-        --min-level "$MIN_LEVEL")
+        --min-level "$MIN_LEVEL" --motif-dir "${MOTIF_DIR:-}" --motif-exclude "${MOTIF_EXCLUDE:-_save}")
     [[ -n "$j3" ]] && s2=$s || s2=$(sigof "$sf")
 
     sf=$REPORT_DIR/$fam.nc_report.sig

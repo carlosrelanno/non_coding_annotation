@@ -29,6 +29,7 @@ KEEP = ["variant_id", "CHROM", "POS", "REF", "ALT", "FILTER", "QUAL", "SYMBOL", 
         "CBP_PRIO", "CBP_N_PRIO", "CBP_N_PRIO_CARDIAC", "CBP_LOGFC_CARDIAC", "CBP_MODEL_CARDIAC",
         "CBP_LOGFC_ANY", "CBP_MODEL_ANY", "CBP_JSD_ANY", "CBP_AAQ_ANY", "CBP_MAX_ABS_LOGFC", "CBP_PRIO_MODELS",
         "CBP_E2G_GENE", "gene_e2g_links", "gene_cbp_e2g", "CBP_NEAREST",
+        "MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL",
         "MAF", "maf_tier", "gnomADv4_grpmax_joint", "N_FAM", "FAMILIES",
         "seg_tier", "n_affected", "n_affected_carrier", "n_affected_carrier_lowq", "n_affected_hom",
         "n_affected_noncarrier", "n_affected_uncalled", "n_unaffected", "n_unaffected_carrier",
@@ -163,6 +164,7 @@ def cmd_family(a):
         "funnel": funnel, "params": summ.get("params", {}), "step1": p1, "step1_stats": step1_stats or {},
         "min_gq": min_gq, "min_dp": min_dp, "rows": rows, "hcm": [], "hcm_genes": [], "hcm_removed": 0,
         "ped": ped, "gsets": gsets, "clin": clin, "report_max_af": a.report_max_af,
+        "motif_clusters": summ.get("motif_clusters", {}),
     }
     tpl = open(os.path.join(HERE, "nc_report_template.html")).read()
     blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")

@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --fg:#1c1e20; --muted:#666b70; --faint:#9aa0a6; --line:#e4e4df;
+  --accent:#1F5F9E; --accent-soft:#e8f0f9;
+  --aff:#B03A2E; --aff-soft:#fbe9e7; --unaff:#1F5F9E; --unaff-soft:#e8f0f9; --unk:#6b6f73; --unk-soft:#efefed;
+  --unev:#C9822B; --carrier:#2b2f33; --good:#2E7D4F; --warn:#A86A12; --err:#C62828;
+  --unseq:#b3b7bb; --unseq-fill:#c9ccce; --clin:#0E7C7B;
+  --lv3:#B03A2E; --lv3-soft:#fbe9e7; --lv2:#A86A12; --lv2-soft:#fbf0de; --lv1:#1F5F9E; --lv1-soft:#e8f0f9;
+  --s1:#D35400; --s2:#2471A3; --s3:#1E8449; --s4:#8E44AD;
+  --c-lof:#1F5F9E; --c-spl:#D0661C; --c-mis:#4E8A4A; --c-u5:#8565A8; --c-u3:#A47E93; --c-reg:#2B8C88;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141618; --card:#1c1f22; --fg:#e7e7e4; --muted:#a0a5aa; --faint:#6d7277; --line:#2d3135;
+    --accent:#86B6E6; --accent-soft:#1f2b38;
+    --aff:#E58C80; --aff-soft:#3a2422; --unaff:#86B6E6; --unaff-soft:#1f2b38; --unk:#a7abaf; --unk-soft:#2a2d30;
+    --unev:#E3A957; --carrier:#e7e7e4; --good:#6CC08F; --warn:#E3A957; --err:#FF6B5E;
+    --unseq:#5b6064; --unseq-fill:#464a4e; --clin:#5CC8C4;
+    --lv3:#E58C80; --lv3-soft:#3a2422; --lv2:#E3A957; --lv2-soft:#3a2f1c; --lv1:#86B6E6; --lv1-soft:#1f2b38;
+    --s1:#F0A05E; --s2:#86B6E6; --s3:#6CC08F; --s4:#C39BD3;
+    --c-lof:#86B6E6; --c-spl:#F0A05E; --c-mis:#8CC487; --c-u5:#B79BD8; --c-u3:#CBAABD; --c-reg:#6CC9C3;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 12px;letter-spacing:-.005em}
+.sub{color:var(--muted);margin:6px 0 0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+section{margin-top:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--card)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .l{color:var(--muted);font-size:12.5px;margin-top:2px}
+@media (max-width:720px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.funnel .row{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:10px;align-items:center;padding:5px 0}
+.funnel .lab{font-size:13px}
+.funnel .bar{height:8px;border-radius:4px;background:var(--accent);margin-top:4px;min-width:2px}
+.funnel .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+details.params{margin-top:12px;color:var(--muted);font-size:12.5px}
+details.params summary{cursor:pointer}
+details.params table{margin-top:6px;border-collapse:collapse}
+details.params td{padding:2px 12px 2px 0;vertical-align:top;overflow-wrap:anywhere}
+.grid2>*{min-width:0}
+.matrix{width:100%;border-collapse:separate;border-spacing:4px;font-size:13px}
+.matrix th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;text-align:center;padding:2px}
+.matrix th.rl{text-align:left}
+.matrix td{text-align:center;border-radius:8px;padding:0}
+.matrix td button{all:unset;display:block;width:100%;padding:8px 0;cursor:pointer;border-radius:8px;font-variant-numeric:tabular-nums;font-weight:600}
+.matrix td button:hover,.matrix td button:focus-visible{outline:2px solid var(--accent)}
+.matrix td button.sel{outline:2px solid var(--fg)}
+.matrix td.z button{color:var(--faint);font-weight:400;cursor:default}
+.matrix td.tot{color:var(--muted);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tab{appearance:none;border:0;background:none;padding:8px 12px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=search],select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+input[type=search]{min-width:200px;flex:1 1 220px;max-width:340px}
+label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+button.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.btn:hover{border-color:var(--accent)}
+.spacer{flex:1}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table.sv{width:100%;border-collapse:collapse;font-size:13px}
+table.sv th{position:sticky;top:0;background:var(--card);text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+table.sv th.sorted::after{content:" ↓";color:var(--accent)} table.sv th.sorted.asc::after{content:" ↑"}
+table.sv td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.sv tr.main{cursor:pointer} table.sv tr.main:hover td{background:var(--accent-soft)}
+table.sv tr.main.open td{background:var(--accent-soft)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cls{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11.5px;font-weight:650;background:var(--unk-soft);white-space:nowrap}
+.lv{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.lv3{background:var(--lv3-soft);color:var(--lv3)} .lv2{background:var(--lv2-soft);color:var(--lv2)}
+.lv1{background:var(--lv1-soft);color:var(--lv1)} .lv0{background:var(--unk-soft);color:var(--faint)}
+.hgvs{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;color:var(--muted);font-size:12px}
+.ev{font-size:12px;color:var(--muted);max-width:220px}
+.plaus{display:inline-flex;gap:3px;vertical-align:middle}
+.plaus i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--accent);display:inline-block}
+.plaus i.on{background:var(--accent)}
+.known{font-size:12px;white-space:nowrap}
+.known.k4,.known.k3{font-weight:650;color:var(--aff)} .known.k2{color:var(--warn)} .known.k0{color:var(--faint)}
+.reason{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.tag.warn{background:var(--aff-soft);color:var(--err);font-weight:600}
+.tag.soft{background:var(--unk-soft);color:var(--warn)}
+.gsrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.gsrow:first-child{border-top:0}
+.gsgenes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gsgenes a{cursor:pointer;color:var(--accent);font-weight:600;text-decoration:none}
+.gssets{grid-column:1;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.gsrow .btn{grid-column:2;grid-row:1/span 2;align-self:center}
+@media (max-width:640px){.gsrow{grid-template-columns:1fr}.gsrow .btn{grid-column:1;grid-row:auto;justify-self:start}}
+.tag.good{background:var(--aff-soft);color:var(--aff);font-weight:650}
+.rev{font-size:12px;padding:3px 6px}
+tr.detail td{background:var(--bg);padding:16px}
+tr.detail td>.dgrid{position:sticky;left:16px;width:var(--wrapw,auto);max-width:var(--wrapw,none)}
+.dgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
+@media (max-width:980px){.dgrid{grid-template-columns:1fr}}
+.kvh{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;margin:14px 0 4px}
+.kvh:first-child{margin-top:0}
+dl.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0;font-size:12.5px}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.links a{font-size:12px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--card)}
+.links a:hover{border-color:var(--accent)}
+.gtstrip{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.gtgroup{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px;align-items:start}
+.gtgroup .gl{font-size:11.5px;font-weight:600;padding-top:8px}
+.gtgroup .gts{display:flex;flex-wrap:wrap;gap:4px}
+.gt{display:inline-flex;flex-direction:column;align-items:center;min-width:56px;padding:3px 5px;border-radius:6px;border:1.5px solid var(--line);font-size:10.5px;line-height:1.25}
+.gt b{font-size:11.5px}
+.gt .ad{font-size:9.5px;opacity:.85;font-variant-numeric:tabular-nums}
+.gt.carrier{background:var(--carrier);color:var(--bg);border-color:var(--carrier)}
+.gt.nocall{background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px)}
+.gt.lowq{border-style:dashed}
+.gt.lowq.carrier{opacity:.6}
+.g-aff .gl{color:var(--aff)} .g-aff .gt{border-color:var(--aff)}
+.g-unaff .gl{color:var(--unaff)} .g-unaff .gt{border-color:var(--unaff)}
+.g-unk .gl{color:var(--unk)}
+.g-aff .gt.carrier{background:var(--aff);border-color:var(--aff);color:#fff}
+.g-unaff .gt.carrier{background:var(--unaff);border-color:var(--unaff);color:#fff}
+@media (prefers-color-scheme: dark){.g-aff .gt.carrier,.g-unaff .gt.carrier{color:#141618}}
+.pedwrap{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+.pedhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:13px}
+button.btn.small{font-size:12px;padding:3px 9px}
+#clinpop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;max-width:min(340px,calc(100vw - 32px));max-height:70vh;overflow:auto;font-size:12.5px}
+#clinpop dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 10px;margin:6px 0 0}
+#clinpop dt{color:var(--muted)} #clinpop dd{margin:0;overflow-wrap:anywhere}
+#clinpop dt.on,#clinpop dd.on{color:var(--clin);font-weight:600}
+#clinpop .x{float:right;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;line-height:1}
+svg.pedsvg .pp{cursor:pointer}
+.pedleg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:6px}
+.pedleg span{display:inline-flex;align-items:center;gap:5px}
+.pedb{display:inline-block;font-size:10px;font-weight:600;border:1px dashed var(--line);border-radius:4px;padding:0 4px;color:var(--faint)}
+.others{margin-top:10px;font-size:12.5px}
+.others a{color:var(--accent);cursor:pointer}
+.more{display:flex;justify-content:center;padding:12px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.selbox{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
+td.selcell{width:28px;padding-right:0}
+.selmark{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.pedsum{font-size:12.5px;margin-top:8px}
+.pedsum .sv{display:flex;align-items:center;gap:6px;margin:2px 0}
+.pedsum .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.pedsum b{font-weight:650}
+.selmsg{color:var(--err);font-size:12.5px;margin-left:8px}
+.pedhead{flex-wrap:wrap}
+.pedhead .btn{white-space:nowrap}
+.toprow{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin-top:28px}
+.toprow>*{min-width:0}
+.toprow>.card{margin-top:0}
+.toprow.noped #plotcard{grid-column:1 / -1}
+@media (max-width:980px){.toprow{grid-template-columns:1fr}}
+.plothead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:4px}
+.axsel{display:flex;flex-wrap:wrap;gap:6px}
+.plothead h2{margin:0}
+#plot svg{width:100%;height:auto;display:block}
+#plot .pt{cursor:pointer}
+#plot .pt:hover{stroke:var(--fg);stroke-width:1.6}
+#plot text{font-family:inherit}
+.plotleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:4px;align-items:center}
+.plotleg span{display:inline-flex;align-items:center;gap:5px}
+.plotleg .sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+footer{margin-top:40px;color:var(--faint);font-size:12px}
+[hidden]{display:none!important}
+tr.ncfirst th, tr.ncfirst td{border-top:2px solid var(--line)}
+details.dd summary{cursor:pointer;color:var(--accent)}
+details.dd ul{margin:4px 0 0;padding-left:16px;max-height:240px;overflow:auto}
+details.dd li{margin:1px 0}
+.srcnote{font-size:11px;color:var(--muted)}
+.ftabs{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.ftab{font:inherit;font-size:13px;background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.ftab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+
+.rowcount{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.plotcount{font-size:13px;color:var(--muted);font-weight:500}
+details.mot{margin:3px 0}
+details.mot > summary{cursor:pointer}
+details.mot ul{margin:3px 0 4px;padding-left:18px;max-height:320px;overflow:auto}
+details.mot li{margin:2px 0}
+.motlinks{font-size:12px;margin:2px 0 2px 16px;color:var(--muted)}
+.motlinks a{margin-right:6px;color:var(--accent);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="muted" style="font-size:12.5px;letter-spacing:.06em;text-transform:uppercase">Coding and non-coding variants · family</div>
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="chips" id="members"></div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="toprow noped" id="toprow">
+  <section class="card" id="pedcard" hidden>
+    <div class="pedwrap" style="border:0;padding:0">
+      <div class="pedhead"><h2 style="margin:0" id="pedtitle">Pedigree</h2><span class="spacer"></span><select id="pedvar" aria-label="Clinical variable on the pedigree" hidden></select><button class="btn small" id="pedclear" hidden>Clear selection</button><button class="btn small" id="pedall" data-fmt="svg">SVG</button><button class="btn small" id="pedallpng" data-fmt="png">PNG</button></div>
+      <div id="pedoverview"></div>
+      <div class="pedsum" id="pedsum"></div>
+      <div class="note">Grey symbols without a label are relatives in the PED without sequencing data.</div>
+    </div>
+  </section>
+  <section class="card" id="plotcard">
+    <div class="plothead"><h2>Candidate variants <span class="plotcount" id="plotcount"></span></h2>
+      <span class="axsel"><select id="py" aria-label="Y axis">
+        <option value="maf">y: gnomAD AF</option><option value="plaus">y: gene plausibility</option><option value="known">y: gene known in cardiac disease</option>
+        <option value="level">y: variant evidence level</option><option value="cadd">y: CADD</option></select>
+      <select id="px" aria-label="X axis">
+        <option value="plaus">x: gene plausibility</option><option value="known">x: gene known in cardiac disease</option>
+        <option value="level">x: variant evidence level</option><option value="cadd">x: CADD</option><option value="maf">x: gnomAD AF</option></select>
+      <button class="btn small" id="plotsvg">SVG</button><button class="btn small" id="plotpng">PNG</button></span></div>
+    <div id="plot"></div>
+    <div class="plotleg" id="plotleg"></div>
+    <div class="note" id="plotnote"></div>
+  </section>
+  </div>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Filters</h2>
+      <div class="funnel" id="funnel"></div>
+      <details class="params"><summary>Parameters</summary><table id="params"></table></details>
+    </div>
+    <div class="card">
+      <h2>Variant class × evidence level</h2>
+      <div style="overflow-x:auto"><table class="matrix" id="matrix"></table></div>
+      <div class="note" id="matnote"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search gene, variant, HGVS, consequence…" aria-label="Search">
+      <select id="fsrc" aria-label="Variant type"><option value="">Coding + non-coding</option><option value="coding">Coding only</option><option value="noncoding">Non-coding only</option></select>
+      <select id="fclass" aria-label="Variant class"><option value="">All classes</option></select>
+      <label class="chk"><input type="checkbox" id="fboth"> genes with coding and non-coding</label>
+      <select id="flevel" aria-label="Evidence level">
+        <option value="">Any level</option><option value="3">Strong</option><option value="2">Moderate</option>
+        <option value="1">Supporting</option><option value="0">None</option>
+        <option value="ge2">≥ moderate</option><option value="ge1">≥ supporting</option></select>
+      <select id="fknown" aria-label="Gene"><option value="">Any gene</option><option value="ge3">HCM gene</option><option value="ge2">Any cardiac gene</option><option value="0">Not known in cardiac disease</option></select>
+      <select id="fmaf" aria-label="Frequency"><option value="any">Any frequency</option><option value="all" id="fmaf-kept">all kept</option><option value="" id="fmaf-def" selected>MAF &lt; 1e-2</option><option value="3">MAF &lt; 1e-3</option><option value="4">MAF &lt; 1e-4</option></select>
+      <select id="fseg" aria-label="Segregation"><option value="complete">All affected carry it</option><option value="le1">Missing at most one affected</option><option value="">All kept (any tier)</option><option value="minus_one">Only missing one affected</option><option value="more">Only missing two or more</option></select>
+      <select id="fheart" aria-label="Heart expression"><option value="">Any heart expression</option><option value="enriched">Heart-enriched genes (HPA)</option></select>
+      <select id="funa" aria-label="Unaffected carriers"><option value="">Any unaffected carriers</option></select>
+      <select id="frev" aria-label="Review"><option value="">Any review</option><option value="none">Not reviewed</option><option value="candidate">Candidate</option><option value="artefact">Artefact</option><option value="benign">Unlikely</option><option value="validate">Validate</option></select>
+      <label class="chk" id="fmendel-wrap" hidden><input type="checkbox" id="fmendel"> hide Mendelian errors</label>
+      <label class="chk" id="fmotif-wrap" hidden title="Hide non-coding variants that do not overlap a cardioid TF motif (coding variants stay)"><input type="checkbox" id="fmotif"> only non-coding with a TF motif</label>
+      <span class="spacer"></span>
+      <span class="rowcount" id="rowcount" aria-live="polite"></span>
+      <button class="btn" id="export">Export reviews</button>
+    </div>
+    <div class="tablewrap"><table class="sv" id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="more" id="more" hidden><button class="btn" id="morebtn"></button></div>
+    <p class="note" id="tabnote"></p>
+  </section>
+
+  <section class="card" id="gscard" hidden>
+    <div class="plothead"><h2>Candidate genes sharing gene sets</h2>
+      <span class="spacer"></span>
+      <select id="gscoll" aria-label="Gene set collection"><option value="">All collections</option></select>
+      <label class="chk"><input type="checkbox" id="gslinked" checked> include genes &lt; 5 Mb apart</label></div>
+    <div id="gslist"></div>
+    <div class="more" id="gsmore" hidden><button class="btn" id="gsmorebtn"></button></div>
+    <p class="note" id="gsnote"></p>
+  </section>
+  <footer id="foot"></footer>
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function(){
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtInt = n => Number(n).toLocaleString("en-US");
+const PAGE = 150;
+const CLASS = {"LoF":"LoF","splicing":"Splicing","missense_inframe":"Missense / inframe","5UTR":"5′UTR","3UTR":"3′UTR","regulatory":"Regulatory (VEP)","other":"Other (intronic, synonymous…)",
+  "promoter+scE2G":"Promoter + scE2G","promoter":"Promoter","scE2G":"scE2G element","proximity":"Within 10 kb","nearest":"Nearest gene only"};
+const CLASS_ORDER = ["LoF","splicing","missense_inframe","5UTR","3UTR","regulatory","other","promoter+scE2G","promoter","scE2G","proximity","nearest"];
+const NC_CLASSES = new Set(["promoter+scE2G","promoter","scE2G","proximity","nearest"]);
+const isNC = r => r.source === "noncoding";
+const HCM = D.hcm || [];
+const ALL = D.rows.concat(HCM);
+const inHcm = r => r.uid.startsWith("hcm:");
+const LEVEL = ["None","Supporting","Moderate","Strong"];
+const groupsEn = s => s || "";
+const KNOWN = ["—","HCM GWAS","Other cardiac","HCM panel","HCM (GenCC ≥ moderate)"];
+const NAFF = D.groups.filter(g => g === "Affected").length, NUNA = D.groups.filter(g => g === "Unaffected").length;
+const MAXAF = D.params.max_af !== undefined ? D.params.max_af : 0.01;            // step 2 cut: what the tables hold
+/* motif-features */
+// ---- cardioid TF motifs (step 2: variants in a promoter or prioritized by ChromBPNet) ----
+const MOTIF_CT = D.motif_clusters || {};
+const hasMotifData = Object.keys(MOTIF_CT).length > 0;
+const isNCrow = r => !r.source || r.source === "noncoding";
+const motifTerms = fam => fam.split("/").map(t => t.replace(/\+.*$/, "").trim())
+  .filter(t => t && !/unknown/i.test(t) && !/content$/i.test(t));
+function parseMotifs(r){
+  return (r.MOTIF_DETAIL || "").split(";").filter(Boolean).map(x => {
+    const [fam, pats, s, e, strand, score, eff, cl] = x.split("|");
+    return {fam, pats: pats ? pats.split(",") : [], s: +s, e: +e, strand, score: score === "" ? NaN : +score, eff,
+            cl: (cl || "").split(",").filter(Boolean)};
+  });
+}
+const ctName = c => MOTIF_CT[c] ? `${c} · ${MOTIF_CT[c]}` : c;
+const clSort = (a, b) => a.localeCompare(b, undefined, {numeric: true});
+function motifBlock(r){
+  if (!isNCrow(r) || !r.MOTIF_HIT) return "";
+  if (r.MOTIF_HIT !== "yes") return kvBlock("Cardioid TF motifs", [["Overlap", "none (tested: in a promoter or prioritized by ChromBPNet)"]]);
+  const sites = parseMotifs(r), byFam = {};
+  sites.forEach(x => (byFam[x.fam] = byFam[x.fam] || []).push(x));
+  const fams = Object.entries(byFam).map(([fam, xs]) => ({fam, xs, cl: new Set(xs.flatMap(x => x.cl)),
+      best: Math.max(...xs.map(x => isNaN(x.score) ? -1 : x.score))}))
+    .sort((a, b) => b.cl.size - a.cl.size || b.best - a.best);
+  const allCl = new Set(sites.flatMap(x => x.cl)), nCt = Object.keys(MOTIF_CT).length;
+  const html = fams.map(F => {
+    const terms = motifTerms(F.fam);
+    const jl = terms.map(t => `<a href="https://jaspar.elixir.no/search?q=${encodeURIComponent(t)}&tax_group=vertebrates" target="_blank" rel="noopener">${esc(t)}</a>`).join("");
+    const siteHtml = F.xs.slice().sort((a, b) => b.cl.length - a.cl.length || (b.score || 0) - (a.score || 0)).map(x => {
+      const cts = x.cl.slice().sort(clSort);
+      return `<li><span class="mono">${esc(r.CHROM)}:${fmtInt(x.s)}-${fmtInt(x.e)} (${esc(x.strand)})</span> · ${esc(x.eff)}`
+        + (isNaN(x.score) ? "" : ` · score ${x.score.toFixed(0)}`) + (x.pats.length ? ` <span class="faint">${esc(x.pats.join(", "))}</span>` : "")
+        + `<details class="mot"><summary>${cts.length} cell type${cts.length === 1 ? "" : "s"}</summary><ul>${cts.map(c => `<li>${esc(ctName(c))}</li>`).join("")}</ul></details></li>`;
+    }).join("");
+    return `<details class="mot"><summary><b>${esc(F.fam)}</b> · ${F.xs.length} site${F.xs.length === 1 ? "" : "s"} · ${F.cl.size} cell type${F.cl.size === 1 ? "" : "s"}</summary>`
+      + `<div class="motlinks">${jl ? "JASPAR: " + jl : "no TF name to look up"}</div><ul>${siteHtml}</ul></details>`;
+  }).join("");
+  return kvBlock("Cardioid TF motifs", [
+    ["Overlap", `${fams.length} motif${fams.length === 1 ? "" : "s"} · ${sites.length} site${sites.length === 1 ? "" : "s"} · ${allCl.size}${nCt ? " of " + nCt : ""} cell types`],
+    ["Motifs (most cell types first)", {html}],
+  ]);
+}
+function renderCount(rs){
+  const all = tab === "hcm" ? HCM : D.rows.filter(r => tab === "pass" ? isPass(r) : !isPass(r));
+  const uv = xs => new Set(xs.map(r => r.variant_id)).size;
+  let t = `${fmtInt(uv(rs))} of ${fmtInt(uv(all))} variants shown (${fmtInt(rs.length)} rows)`;
+  if (rs.some(r => r.source === "coding") && rs.some(r => r.source === "noncoding"))
+    t += ` · ${fmtInt(uv(rs.filter(r => r.source === "coding")))} coding, ${fmtInt(uv(rs.filter(r => r.source === "noncoding")))} non-coding`;
+  $("#rowcount").textContent = t;
+}
+const DEFAF = Math.min(D.report_max_af !== undefined ? D.report_max_af : 0.01, MAXAF);   // shown by default
+const CAP = D.step1 && D.step1.min_affected_carriers_applied;
+const VCF_SITES = D.step1_stats && D.step1_stats.records !== undefined ? D.step1_stats.records - (D.step1_stats.skipped_star || 0) : null;
+const FUNNEL_LAB = {
+  "vcf": "Variant sites in the family VCF (multiallelics split, * alleles excluded)",
+  "variants": CAP ? `At least ${CAP} of ${NAFF} affected carry the ALT allele (segregation step)` : "Pass the segregation step cap",
+  "not_LowQual": "Not LowQual",
+  "segregation": D.params.min_affected_carriers !== undefined
+      ? (D.params.min_affected_carriers >= NAFF ? "All affected carry it"
+         : `At least ${D.params.min_affected_carriers} of ${NAFF} affected carry it (up to ${NAFF - D.params.min_affected_carriers} missing)`)
+      : (NAFF >= 3 ? "All affected carry it, or all but one" : "All affected carry it"),
+  "unaffected_carriers": `Unaffected carriers ≤ ${D.params.max_unaffected_carriers !== undefined ? D.params.max_unaffected_carriers : "half"} of ${NUNA}`,
+  "frequency": `gnomAD v4 grpmax AF < ${MAXAF} (absent counts as 0)`,
+  "variant_class": "Variant class (" + ["LoF","splicing","missense_inframe","5UTR","3UTR","regulatory"].filter(c => !String(D.params.drop_classes || "").split(",").includes(c)).map(c => CLASS[c]).join(", ") + ")",
+  "heart_expression": "Gene detected in heart (or in a cardiac panel)"};
+const short = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+const isPass = r => r.FILTER === "PASS";
+const varLabel = r => `${r.CHROM}:${fmtInt(r.POS)} ${short(r.REF, 8)}>${short(r.ALT, 8)}`;
+const lvl = r => +r.var_level_n || 0;
+const kn = r => +r.gene_known_n || 0;
+const mafVal = r => r.MAF === undefined ? 0 : +r.MAF;
+const truthy = v => v === "True" || v === true;
+
+// ---- review state (per browser, per variant) ----
+const RKEY = "combinedreview:" + D.cohort + ":" + D.family;
+let reviews = {};
+try { reviews = JSON.parse(localStorage.getItem(RKEY) || "{}") || {}; } catch(e) { reviews = {}; }
+function saveReviews(){ try { localStorage.setItem(RKEY, JSON.stringify(reviews)); } catch(e) {} renderTiles(); }
+
+// ---- header ----
+$("#title").textContent = D.family;
+$("#subtitle").textContent = "Cohort " + D.cohort + " · generated " + D.generated;
+const gcount = {Affected:0,Unaffected:0,Unknown:0};
+D.groups.forEach(g => gcount[g]++);
+$("#members").innerHTML = [["Affected","var(--aff)","affected"],["Unaffected","var(--unaff)","unaffected"],["Unknown","var(--unk)","excluded from counts"]]
+  .filter(([g]) => gcount[g]).map(([g,c,l]) => `<span class="chip"><span class="dot" style="background:${c}"></span>${gcount[g]} ${l}</span>`).join("")
+  + `<span class="chip">${D.members.length} genotyped members</span>`
+  + `<span class="chip">gnomAD AF &lt; ${esc(DEFAF)}${MAXAF > DEFAF ? ` shown · &lt; ${esc(MAXAF)} kept` : ""}</span>`;
+
+$("#fmaf-def").textContent = "gnomAD AF < " + DEFAF;
+if (MAXAF > DEFAF) $("#fmaf-kept").textContent = `gnomAD AF < ${MAXAF} (all kept)`; else $("#fmaf-kept").remove();
+[...$("#fmaf").options].forEach(o => { if (/^\d$/.test(o.value) && Math.pow(10, -o.value) >= DEFAF) o.remove(); });
+const uniq = rs => new Set(rs.map(r => r.variant_id)).size;
+const hasMendel = ALL.some(r => r.mendel_errors !== undefined);
+if (hasMendel) $("#fmendel-wrap").hidden = false;
+function renderTiles(){
+  const pass = D.rows.filter(r => isPass(r) && r.seg_tier === "complete" && mafVal(r) < DEFAF);
+  const strong = pass.filter(r => lvl(r) >= 2);
+  const ids = new Set(D.rows.map(r => r.variant_id));
+  const nrev = [...ids].filter(id => reviews[id]).length;
+  $("#tiles").innerHTML = [
+    VCF_SITES !== null
+      ? [fmtInt(VCF_SITES), `variant sites in the family VCF · ${fmtInt(D.funnel["variants"] || 0)} pass the segregation cap`]
+      : [fmtInt(D.funnel["variants"] || 0), "variants from the segregation step"],
+    [fmtInt(uniq(pass)), `PASS candidates, all affected carriers, AF < ${DEFAF} (${uniq(pass.filter(r => !isNC(r)))} coding · ${uniq(pass.filter(isNC))} non-coding)` + (hasMendel ? ` · ${uniq(pass.filter(r => +r.mendel_errors))} with Mendelian errors` : "")],
+    [fmtInt(uniq(strong)), "of those with strong or moderate variant evidence"],
+    [nrev + " / " + ids.size, "candidate variants reviewed"]
+  ].map(([v,l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`).join("");
+}
+renderTiles();
+
+// ---- funnel ----
+(function(){
+  const steps = (VCF_SITES !== null ? [["vcf", VCF_SITES]] : []).concat(Object.entries(D.funnel).filter(([k]) => k !== "rows" && k !== "not_LowQual"));
+  const max = Math.max(1, ...steps.map(s => +s[1]));
+  const w = n => n > 0 ? Math.max(1.5, 100 * Math.log10(n + 1) / Math.log10(max + 1)) : 0;
+  const NCLAB = {"variants": "Pass the segregation cap (annotated non-coding VCF)", "not_LowQual": "Not LowQual",
+    "segregation": FUNNEL_LAB.segregation, "unaffected_carriers": FUNNEL_LAB.unaffected_carriers, "frequency": FUNNEL_LAB.frequency,
+    "with_target_gene": "Linked to a gene (promoter, scE2G, within 10 kb or nearest)", "heart_expression": "Gene detected in heart (or in a cardiac panel)",
+    "min_level": "Variant evidence ≥ supporting (PromoterAI or ChromBPNet)"};
+  const nsteps = Object.entries(D.funnel_nc || {}).filter(([k]) => k !== "not_LowQual");
+  const ncHtml = nsteps.length ? `<div class="fpane" data-pane="nc" hidden>` + nsteps.map(([k,n]) => `<div class="row">
+      <div><div class="lab">${esc(NCLAB[k] || k)}</div><div class="bar" style="width:${w(+n)}%"></div></div>
+      <div class="n">${fmtInt(n)}</div></div>`).join("")
+      + `<div class="note">Distinct variants left after each filter and all above it. The first rows come from the segregation step, which reads the annotated non-coding VCF (only variants with a ChromBPNet or PromoterAI score). Bar lengths on a log scale.</div></div>` : "";
+  const ftabs = `<div class="ftabs" role="tablist"><button class="ftab" role="tab" data-pane="c" aria-selected="true">Coding</button>`
+    + (nsteps.length ? `<button class="ftab" role="tab" data-pane="nc" aria-selected="false">Non-coding</button>` : "") + `</div>`;
+  $("#funnel").innerHTML = ftabs + `<div class="fpane" data-pane="c">` + steps.map(([k,n]) => `<div class="row">
+      <div><div class="lab">${esc(FUNNEL_LAB[k] || k)}</div><div class="bar" style="width:${w(+n)}%"></div></div>
+      <div class="n">${fmtInt(n)}</div></div>`).join("")
+    + `<div class="note">Distinct variants left after each filter and all above it, before splitting PASS and non-PASS. The first two rows come from the segregation step, which reads the whole family VCF; frequency is applied afterwards. Bar lengths on a log scale.</div></div>` + ncHtml;
+  $("#funnel").addEventListener("click", e => {
+    const b = e.target.closest(".ftab"); if (!b) return;
+    $("#funnel").querySelectorAll(".ftab").forEach(x => x.setAttribute("aria-selected", x === b));
+    $("#funnel").querySelectorAll(".fpane").forEach(p => p.hidden = p.dataset.pane !== b.dataset.pane);
+  });
+  if (D.params_nc) $("#params").insertAdjacentHTML("afterend", `<table>${Object.entries(D.params_nc).map(([k,v]) => `<tr><td>non-coding: ${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table>`);
+  const P = Object.assign({}, D.params, Object.fromEntries(Object.entries(D.step1 || {}).map(([k,v]) => ["segregation step: " + k, v])));
+  $("#params").innerHTML = Object.entries(P).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("");
+})();
+
+// unaffected carriers (confident + low-quality calls); option "at most n"
+const ucar = r => (+r.n_unaffected_carrier || 0) + (+r.n_unaffected_carrier_lowq || 0);
+(function(){
+  const sel = $("#funa"), n = NUNA;
+  if (!n) { sel.hidden = true; return; }
+  // up to the most carriers any variant has (step 2 already drops variants above its limit)
+  const top = Math.min(n, Math.max(1, ...D.rows.concat(HCM).map(ucar)));
+  const o = [`<option value="le0">No unaffected carrier (of ${n})</option>`];
+  for (let i = 1; i < top; i++) o.push(`<option value="le${i}">Unaffected carriers ≤ ${i} of ${n}</option>`);
+  sel.insertAdjacentHTML("beforeend", o.join(""));
+})();
+
+// ---- table state ----
+let tab = "pass", sortKey = null, sortAsc = false, openId = null, shown = PAGE;
+function baseRows(){
+  // rows of the current tab, with every toolbar filter except class and level (the matrix shows those)
+  let rs = tab === "hcm" ? HCM.slice() : D.rows.filter(r => tab === "pass" ? isPass(r) : !isPass(r));
+  const q = $("#q").value.trim().toLowerCase(), fk = $("#fknown").value, fm = $("#fmaf").value,
+        fs = $("#fseg").value, fr = $("#frev").value, fu = $("#funa").value, fh = $("#fheart").value;
+  if (q) rs = rs.filter(r => [r.MOTIF_NAMES, r.variant_id, r.SYMBOL, r.HGVSc, r.HGVSp, r.Consequence, r.Existing_variation, r.var_evidence,
+                               r.gene_links, r.CBP_PRIO_MODELS, r.gene_e2g_links, r.PAI_DETAIL].join(" ").toLowerCase().includes(q));
+  if (fk === "ge3") rs = rs.filter(r => kn(r) >= 3); else if (fk === "ge2") rs = rs.filter(r => kn(r) >= 2); else if (fk === "0") rs = rs.filter(r => kn(r) === 0);
+  if (fm === "") rs = rs.filter(r => mafVal(r) < DEFAF);
+  else if (fm === "all") rs = rs.filter(r => mafVal(r) < MAXAF);
+  else if (fm !== "any") rs = rs.filter(r => mafVal(r) < Math.pow(10, -fm));
+  if (fs && tab !== "hcm") rs = rs.filter(r => fs === "le1" ? (r.seg_tier === "complete" || r.seg_tier === "minus_one")
+                                           : fs === "more" ? /^minus_\d+$/.test(r.seg_tier) : r.seg_tier === fs);
+  if (fh === "enriched") rs = rs.filter(r => truthy(r.heart_enriched));
+  const fsrc = $("#fsrc").value;
+  if (fsrc) rs = rs.filter(r => r.source === fsrc);
+  if ($("#fboth").checked) {
+    const kinds = {};
+    rs.forEach(r => { if (r.SYMBOL) (kinds[r.SYMBOL] = kinds[r.SYMBOL] || new Set()).add(r.source); });
+    rs = rs.filter(r => kinds[r.SYMBOL] && kinds[r.SYMBOL].size > 1);
+  }
+  if (fu) rs = rs.filter(r => fu.startsWith("le") ? ucar(r) <= +fu.slice(2) : ucar(r) >= +fu.slice(2));
+  if ($("#fmotif").checked) rs = rs.filter(r => !isNCrow(r) || r.MOTIF_HIT === "yes");
+  if ($("#fmendel").checked) rs = rs.filter(r => !(+r.mendel_errors));
+  if (fr) rs = rs.filter(r => fr === "none" ? !reviews[r.variant_id] : reviews[r.variant_id] === fr);
+  return rs;
+}
+function levelOk(r, fl){
+  if (!fl) return true;
+  if (fl.startsWith("ge")) return lvl(r) >= +fl.slice(2);
+  return lvl(r) === +fl;
+}
+function rows(){
+  const fc = $("#fclass").value, fl = $("#flevel").value;
+  let rs = baseRows().filter(r => (!fc || r.var_class === fc) && levelOk(r, fl));
+  if (sortKey){
+    const c = COLS.find(c => c[0] === sortKey), f = c[3] || (r => r[c[0]] || "");
+    rs.sort((a,b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (sortAsc ? 1 : -1); });
+  }
+  return rs;
+}
+
+// ---- class × level matrix ----
+function renderMatrix(){
+  const rs = baseRows(), fc = $("#fclass").value, fl = $("#flevel").value;
+  const cnt = {}; CLASS_ORDER.forEach(c => cnt[c] = [new Set(), new Set(), new Set(), new Set()]);
+  rs.forEach(r => { if (cnt[r.var_class]) cnt[r.var_class][lvl(r)].add(r.variant_id); });
+  const head = `<tr><th class="rl">Class</th>${[3,2,1,0].map(l => `<th>${LEVEL[l]}</th>`).join("")}<th>Total</th></tr>`;
+  const body = CLASS_ORDER.map(c => {
+    const tot = new Set(); cnt[c].forEach(s => s.forEach(v => tot.add(v)));
+    if (!tot.size && ["other","regulatory","proximity","nearest"].includes(c)) return "";
+    return `<tr${c === "promoter+scE2G" ? ' class="ncfirst"' : ""}><th class="rl">${esc(CLASS[c])}</th>${[3,2,1,0].map(l => {
+      const n = cnt[c][l].size, sel = fc === c && fl === String(l);
+      return `<td class="${n ? "" : "z"}" style="${n ? `background:var(--lv${l}-soft,var(--unk-soft))` : ""}"><button type="button" class="${sel ? "sel" : ""}" data-c="${c}" data-l="${l}" ${n ? "" : "disabled"} aria-label="${esc(CLASS[c])}, ${LEVEL[l]}: ${n}">${n}</button></td>`;
+    }).join("")}<td class="tot">${tot.size}</td></tr>`;
+  }).join("");
+  $("#matrix").innerHTML = head + body;
+  $("#matnote").textContent = "Distinct variants in the current tab with the toolbar filters applied. Click a cell to filter the table; click it again to clear.";
+}
+$("#matrix").addEventListener("click", e => {
+  const b = e.target.closest("button[data-c]"); if (!b || b.disabled) return;
+  const same = $("#fclass").value === b.dataset.c && $("#flevel").value === b.dataset.l;
+  $("#fclass").value = same ? "" : b.dataset.c; $("#flevel").value = same ? "" : b.dataset.l;
+  shown = PAGE; renderMatrix(); renderBody();
+});
+
+// ---- columns ----
+const SELC = ["var(--s1)","var(--s2)","var(--s3)","var(--s4)"];
+let selected = [];
+const selIdx = uid => selected.indexOf(uid);
+const COLS = [
+  ["sel","", r => { const i = selIdx(r.uid); return PED ? `<input type="checkbox" class="selbox" data-uid="${esc(r.uid)}" ${i >= 0 ? "checked" : ""} aria-label="Select for the combined pedigree" title="Show in the combined pedigree (up to 4)">${i >= 0 ? `<span class="selmark" style="background:${SELC[i]}"></span>` : ""}` : ""; }, r => -selIdx(r.uid), "selcell"],
+  ["variant","Variant", r => `<span class="mono">${esc(varLabel(r))}</span>${r.Existing_variation ? `<div class="faint" style="font-size:11.5px">${esc(short(r.Existing_variation.split("&")[0], 18))}</div>` : ""}`,
+     r => (r.CHROM.replace("chr","").replace("X","23").replace("Y","24")).padStart(2,"0") + String(r.POS).padStart(10,"0")],
+  ["gene","Gene", r => geneCell(r), r => r.SYMBOL || "~"],
+  ["class","Class", r => `<span class="cls">${esc(CLASS[r.var_class] || r.var_class)}</span><span class="hgvs" title="${esc(isNC(r) ? (r.gene_e2g_links || r.gene_links || "") : (r.HGVSp || r.HGVSc || r.Consequence))}">${esc(isNC(r) ? linkNote(r) : hgvsShort(r))}</span>`, r => CLASS_ORDER.indexOf(r.var_class)],
+  ["level","Evidence", r => `<span class="lv lv${lvl(r)}">${LEVEL[lvl(r)]}</span><div class="ev">${esc(short(r.var_evidence || "", 70))}</div>`, r => lvl(r), "num0"],
+  ["pred","Predictors", r => predCell(r), r => predSort(r), "num"],
+  ["aff","Affected", r => affCell(r), r => (+r.n_affected_carrier) + (+r.n_affected_carrier_lowq) * .5, "num"],
+  ["unaff","Unaffected", r => unaffCell(r), r => (+r.n_unaffected_carrier) + (+r.n_unaffected_carrier_lowq), "num"],
+  ["maf","gnomAD AF", r => r.MAF === undefined || +r.MAF === 0 ? `<span class="faint">absent</span>` : esc(fmtAF(+r.MAF)) + (r.gnomADv4_grpmax_joint ? ` <span class="faint">${esc(r.gnomADv4_grpmax_joint)}</span>` : ""), r => mafVal(r), "num"],
+  ["known","Gene evidence", r => `<span class="known k${kn(r)}">${esc(KNOWN[kn(r)])}</span>`, r => kn(r)],
+  ["plaus","Plausibility", r => plausCell(r), r => +r.plausibility || 0],
+  ["flags","Flags", r => flagsCell(r), r => -flagList(r).length],
+  ["review","Review", r => reviewCell(r), r => reviews[r.variant_id] || "~"],
+];
+const fmtAF = v => v >= 1e-3 ? v.toFixed(4) : v.toExponential(1);
+const nE2G = r => new Set((r.gene_e2g_links || "").split(";").filter(Boolean).map(x => x.split(":").pop())).size;
+function linkNote(r){
+  const o = (r.gene_links || "").split(",").filter(l => l && !r.var_class.split("+").includes(l)).map(l => (CLASS[l] || l).toLowerCase());
+  const n = nE2G(r);
+  return [n ? `${n} cell type${n > 1 ? "s" : ""}` : "", o.length ? "also " + o.join(", ") : ""].filter(Boolean).join(" · ");
+}
+const fmt2 = v => (v >= 0 ? "+" : "") + (+v).toFixed(2);
+function predSort(r){
+  if (isNC(r)) return Math.max(Math.abs(+r.PAI_gene_score || 0), Math.abs(+r.CBP_LOGFC_CARDIAC || 0));
+  return Math.max(+r.REVEL || 0, +(String(r.am_pathogenicity || "").split("&")[0]) || 0, +r.max_SpliceAI || 0);
+}
+function predCell(r){
+  const p = [], it = (lab, v, t) => p.push(`<div title="${esc(t)}"><span class="faint">${lab}</span> ${esc(v)}</div>`);
+  if (isNC(r)) {
+    if (r.PAI_gene_score !== undefined) it("PAI", fmt2(r.PAI_gene_score), "PromoterAI score of this gene (max |score| over strands)");
+    if (r.CBP_LOGFC_CARDIAC !== undefined) it("CBP", `${fmt2(r.CBP_LOGFC_CARDIAC)} ${r.CBP_N_PRIO_CARDIAC || 0}/${r.CBP_N_PRIO || 0}`,
+        `ChromBPNet logFC in ${r.CBP_MODEL_CARDIAC || ""}; prioritized by ${r.CBP_N_PRIO_CARDIAC || 0} cardiac of ${r.CBP_N_PRIO || 0} models`);
+    else if (r.CBP_LOGFC_ANY !== undefined) it("CBP", fmt2(r.CBP_LOGFC_ANY) + " (non-cardiac)", r.CBP_MODEL_ANY || "");
+  } else {
+    if (r.REVEL) it("REVEL", (+r.REVEL).toFixed(2), "REVEL");
+    if (r.am_pathogenicity) it("AM", (+String(r.am_pathogenicity).split("&")[0]).toFixed(2), "AlphaMissense " + (r.am_class || ""));
+    if (r.max_SpliceAI && +r.max_SpliceAI >= 0.1) it("SpliceAI", (+r.max_SpliceAI).toFixed(2), "max SpliceAI delta score");
+  }
+  return p.join("") || `<span class="faint">—</span>`;
+}
+function hgvsShort(r){
+  if (isNC(r)) return CLASS[r.var_class] || r.var_class || "";
+  const p = (r.HGVSp || "").split(":").pop(), c = (r.HGVSc || "").split(":").pop();
+  if (p && !/=\)?$/.test(p)) return p;
+  return c || (r.Consequence || "").replace(/_variant/g,"").replace(/&/g,", ");
+}
+function geneCell(r){
+  if (!r.SYMBOL) return `<span class="faint">—</span>`;
+  const b = kn(r) >= 3;
+  return `${b ? "<b>" : ""}${esc(r.SYMBOL)}${b ? "</b>" : ""}`;
+}
+function affCell(r){
+  const c = +r.n_affected_carrier, lq = +r.n_affected_carrier_lowq;
+  return `${c + lq}/${r.n_affected}${lq ? ` <span class="faint" title="${lq} low-quality carrier call(s)">(${lq} lq)</span>` : ""}${r.seg_tier === "minus_one" || /^minus_\d+$/.test(r.seg_tier) ? `<div class="tag soft" style="display:inline-block;margin-top:2px">−${r.seg_tier === "minus_one" ? 1 : r.seg_tier.slice(6)}</div>` : r.seg_tier === "partial" ? `<div class="tag soft" style="display:inline-block;margin-top:2px">partial</div>` : ""}`;
+}
+function unaffCell(r){
+  const c = +r.n_unaffected_carrier + (+r.n_unaffected_carrier_lowq), u = +r.n_unaffected_uncalled;
+  return `${c}/${r.n_unaffected}${u ? ` <span class="faint" title="no confident genotype">+${u} ./.</span>` : ""}`;
+}
+function plausCell(r){
+  const n = +r.plausibility || 0;
+  return `<span class="plaus" title="${esc(groupsEn(r.plausibility_groups) || "no evidence group")}">${[0,1,2,3].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
+}
+function flagList(r){
+  const f = [];
+  if (isNCrow(r) && r.MOTIF_HIT === "yes") f.push(["good", `motif ×${r.MOTIF_N}`,
+      `Overlaps ${r.MOTIF_N} cardioid TF motif${+r.MOTIF_N === 1 ? "" : "s"} (${r.MOTIF_N_SITES} sites, ${r.MOTIF_N_CELLTYPES} cell types): ${(r.MOTIF_NAMES || "").replace(/,/g, ", ")}`]);
+  if (+r.mendel_errors) f.push(["warn", "Mendel ×" + r.mendel_errors, r.mendel_detail]);
+  else if (r.mendel_detail) f.push(["soft", "Mendel?", r.mendel_detail]);
+  if (/athogenic/.test(r.ClinVar_current || "") && !/onflicting/.test(r.ClinVar_current || "")) f.push(["good", "ClinVar P/LP", r.ClinVar_current]);
+  else if (truthy(r.ClinVar_PLP_dbNSFP)) f.push(["good", "ClinVar P/LP (2023)", r.clinvar_clnsig]);
+  if (isNC(r)) {
+    if (r.predictors_agree === "no") f.push(["soft", "predictors disagree", `PromoterAI ${r.PAI_gene_score || "–"} vs ChromBPNet logFC ${r.CBP_logfc_level_set || "–"}`]);
+    if (Math.abs((r.REF || "").length - (r.ALT || "").length) > 10) f.push(["soft", "long indel", "ChromBPNet scores of long indels are less reliable"]);
+    if (+r.N_FAM >= 4) f.push(["soft", `${r.N_FAM} families`, "Carried by members of " + (r.FAMILIES || "").replace(/,/g, ", ")]);
+    else if (+r.N_FAM >= 2) f.push(["", `${r.N_FAM} families`, (r.FAMILIES || "").replace(/,/g, ", ")]);
+  }
+  if (r.also_in) f.push(["", "also " + r.also_in, "The same variant is also a " + r.also_in + " candidate (other row)"]);
+  if (!isNC(r) && truthy(r.predictors_disagree)) f.push(["soft", "predictors disagree", `REVEL ${r.REVEL || "–"} vs AlphaMissense ${r.am_pathogenicity || "–"}`]);
+  if (r.AB_outliers) f.push(["soft", "allele balance", r.AB_outliers]);
+  if (+r.n_affected_hom) f.push(["", "hom in " + r.n_affected_hom + " aff.", ""]);
+  if (!isPass(r)) f.push(["soft", "VQSR", r.FILTER]);
+  return f;
+}
+function flagsCell(r){
+  const f = flagList(r);
+  return f.length ? `<div class="reason">${f.map(([c,l,t]) => `<span class="tag ${c}" title="${esc(t)}">${esc(l)}</span>`).join("")}</div>` : "";
+}
+const REV = [["","—"],["candidate","Candidate"],["validate","Validate"],["benign","Unlikely"],["artefact","Artefact"]];
+function reviewCell(r){
+  const v = reviews[r.variant_id] || "";
+  return `<select class="rev" data-id="${esc(r.variant_id)}" aria-label="Review ${esc(r.variant_id)}">${REV.map(([k,l]) => `<option value="${k}"${k===v?" selected":""}>${l}</option>`).join("")}</select>`;
+}
+
+function renderTabs(){
+  const T = [["pass","PASS",uniq(D.rows.filter(isPass))],["nopass","Non-PASS (VQSR)",uniq(D.rows.filter(r => !isPass(r)))]];
+  if (HCM.length || (D.hcm_genes || []).length) T.push(["hcm","Established HCM genes",uniq(HCM)]);
+  $("#fseg").hidden = tab === "hcm";
+  $("#tabs").innerHTML = T
+    .map(([k,l,n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab===k}">${l} <span class="faint">${n}</span></button>`).join("");
+  $("#tabnote").textContent = tab === "pass"
+    ? "Coding and non-coding candidates together (the class says which). Ordered by variant evidence, gene evidence, plausibility and frequency. One row per variant and gene. Click a row for genotypes, annotation and the pedigree."
+    : tab === "hcm"
+    ? `Every variant in an established HCM gene (${(D.hcm_genes || []).join(", ") || "none listed"}) that passes the quality filters (site PASS, at least one affected carrier with GQ ≥ ${D.min_gq} and depth ≥ ${D.min_dp}) and has one of the candidate variant classes, whatever its segregation or frequency${D.hcm_removed ? ` (${fmtInt(D.hcm_removed)} removed by quality or class)` : ""}. Annotated like the candidates; the toolbar filters still apply (set "Any frequency" to see all).`
+    : "These would be candidates but failed VQSR (per-family model, permissive 99.9 tranche). Worth a look mainly for indels and strong evidence; check reads in IGV before trusting them.";
+}
+function renderHead(){
+  $("#tbl thead").innerHTML = "<tr>" + COLS.map(c => `<th data-k="${c[0]}" class="${sortKey===c[0] ? "sorted" + (sortAsc ? " asc" : "") : ""}">${c[1]}</th>`).join("") + "</tr>";
+}
+
+// ---- pedigree ----
+const PED = (function(){
+  if (!D.ped || !D.ped.length) return null;
+  const P = {}, order = [];
+  const add = (id, fa, mo, sex, aff, sm, virt) => { if (!P[id]) { P[id] = {id, fa, mo, sex, aff, sm, virt, kids: []}; order.push(id); } };
+  D.ped.forEach(r => add(r[0], r[1] || "", r[2] || "", r[3], r[4], r[5] || "", false));
+  order.slice().forEach(id => { const p = P[id];
+    if (p.fa && !P[p.fa]) add(p.fa, "", "", "1", "0", "", true);
+    if (p.mo && !P[p.mo]) add(p.mo, "", "", "2", "0", "", true);
+    if (p.fa && !p.mo) { p.mo = "?mo:" + id; add(p.mo, "", "", "2", "0", "", true); }
+    if (p.mo && !p.fa) { p.fa = "?fa:" + id; add(p.fa, "", "", "1", "0", "", true); }
+  });
+  const couples = {};
+  order.forEach(id => { const p = P[id]; if (p.fa) { const k = p.fa + "|" + p.mo; (couples[k] = couples[k] || {fa: p.fa, mo: p.mo, kids: []}).kids.push(id); } });
+  const spouses = {};
+  Object.values(couples).forEach(c => { (spouses[c.fa] = spouses[c.fa] || new Set()).add(c.mo); (spouses[c.mo] = spouses[c.mo] || new Set()).add(c.fa); });
+  const gen = {}; order.forEach(id => gen[id] = 0);
+  for (let it = 0; it < 60; it++) {
+    let ch = false;
+    order.forEach(id => { const p = P[id];
+      if (p.fa) { const g = Math.max(gen[p.fa], gen[p.mo]) + 1; if (gen[id] < g) { gen[id] = g; ch = true; } }
+      (spouses[id] || []).forEach(s => { if (gen[s] < gen[id]) { gen[s] = gen[id]; ch = true; } });
+    });
+    if (!ch) break;
+  }
+  const G = Math.max(...order.map(id => gen[id])) + 1;
+  // Horizontal layout: each person forms a unit with the spouses who have no parents in the PED
+  // (married-in); a person with two such spouses sits between them. Units are laid out
+  // recursively: children side by side, parents centred over their children.
+  const SP = 96, x = {};
+  const spouseList = {};
+  Object.values(couples).forEach(c => { (spouseList[c.fa] = spouseList[c.fa] || []).push(c.mo); (spouseList[c.mo] = spouseList[c.mo] || []).push(c.fa); });
+  const kidsOf = (a, b) => ((couples[a + "|" + b] || couples[b + "|" + a] || {kids: []}).kids);
+  const assigned = new Set();
+  function makeUnit(id){
+    assigned.add(id);
+    const all = spouseList[id] || [];
+    const own = all.filter(s => !P[s].fa && !assigned.has(s));
+    own.forEach(s => assigned.add(s));
+    let members;
+    if (!own.length) members = [id];
+    else if (own.length === 1) members = P[id].sex === "2" ? [own[0], id] : [id, own[0]];
+    else members = [own[0], id, ...own.slice(1)];
+    const kids = [];
+    members.filter(m => m !== id).concat(all.filter(s => !members.includes(s)))
+      .forEach(sp => kidsOf(id, sp).forEach(k => { if (!assigned.has(k)) kids.push(makeUnit(k)); }));
+    return {id, members, kids};
+  }
+  const roots = [];
+  order.filter(id => !P[id].fa && (spouseList[id] || []).every(s => !P[s].fa))
+    .forEach(id => { if (!assigned.has(id)) roots.push(makeUnit(id)); });
+  order.forEach(id => { if (!assigned.has(id)) roots.push(makeUnit(id)); });
+  function measure(u){ u.kw = u.kids.reduce((a, k) => a + measure(k), 0); u.w = Math.max(u.members.length * SP, u.kw); return u.w; }
+  function put(u, L){
+    let cur = L + (u.w - u.kw) / 2;
+    u.kids.forEach(k => { put(k, cur); cur += k.w; });
+    const n = u.members.length, half = (n - 1) * SP / 2;
+    let c = u.kids.length ? (x[u.kids[0].id] + x[u.kids[u.kids.length - 1].id]) / 2 : L + u.w / 2;
+    c = Math.min(Math.max(c, L + SP / 2 + half), L + u.w - SP / 2 - half);
+    u.members.forEach((m, i) => x[m] = c - half + i * SP);
+  }
+  let L0 = 0;
+  roots.forEach(u => { measure(u); put(u, L0); L0 += u.w; });
+  const rows = Array.from({length: G}, () => []);
+  order.forEach(id => rows[gen[id]].push(id));
+  const minx = Math.min(...order.map(id => x[id]));
+  order.forEach(id => x[id] -= minx);
+  const anc = id => { const s = new Set(), st = [id]; while (st.length) { const p = P[st.pop()]; if (p && p.fa) { [p.fa, p.mo].forEach(a => { if (!s.has(a)) { s.add(a); st.push(a); } }); } } return s; };
+  Object.values(couples).forEach(c => { const a = anc(c.fa), b = anc(c.mo); c.consang = [...a].some(v => b.has(v)); });
+  return {P, order, rows, couples: Object.values(couples), gen, x, G, width: Math.max(...order.map(id => x[id])) };
+})();
+
+// ---- clinical variables on the pedigree (from --clinical)
+let pedVar = "";
+if (D.clin && D.clin.cols.length) {
+  const sel = document.getElementById("pedvar");
+  const tl = {binary: "yes/no", number: "number", text: "text"};
+  sel.innerHTML = `<option value="">Clinical variable: none</option>` + D.clin.cols.map(([c, t]) => `<option value="${esc(c)}">${esc(c)} (${tl[t]})</option>`).join("");
+  sel.hidden = false;
+  sel.addEventListener("input", () => { pedVar = sel.value; renderPedOverview(); renderBody(); });
+  const pop = document.createElement("div"); pop.id = "clinpop"; pop.hidden = true; document.body.appendChild(pop);
+  document.addEventListener("click", e => {
+    const t = e.target.closest("svg.pedsvg [data-sm]");
+    if (!t) { if (!e.target.closest("#clinpop")) pop.hidden = true; return; }
+    const sm = t.dataset.sm, v = D.clin.by[sm] || {}, i = D.members.indexOf(sm);
+    const rows = D.clin.cols.filter(([c]) => v[c] !== undefined).map(([c]) => `<dt${c === pedVar ? ' class="on"' : ""}>${esc(c)}</dt><dd${c === pedVar ? ' class="on"' : ""}>${esc(v[c])}</dd>`).join("");
+    pop.innerHTML = `<button class="x" aria-label="Close">×</button><b>${esc(sm.replace(/^Sample_/, "").split("_")[0])}</b> <span class="muted">${esc(i >= 0 ? D.groups[i] : "")}</span>${rows ? `<dl>${rows}</dl>` : `<div class="muted" style="margin-top:6px">No clinical data for this sample.</div>`}`;
+    pop.hidden = false;
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(e.clientX + 12, innerWidth - w - 8)) + "px";
+    pop.style.top = Math.max(8, Math.min(e.clientY + 12, innerHeight - h - 8)) + "px";
+  });
+  pop.addEventListener("click", e => { if (e.target.closest(".x")) pop.hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") pop.hidden = true; });
+}
+function pedigreeSVG(gtOf, title, flags, multi){
+  // multi: [{gtOf, color, label}, ...] draws one coloured genotype box per variant under each person
+  flags = flags || {};
+  if (!PED) return "";
+  const {P, order, couples, gen, x, width} = PED;
+  const nm = multi ? multi.length : 0;
+  const cv = D.clin && pedVar ? D.clin.cols.find(c => c[0] === pedVar) : null;
+  const S = 26, M = nm > 2 ? 46 : 34, GY = 96, top = (title ? 50 : 18) + (nm ? nm * 18 + 6 : 0) + (cv && cv[1] === "binary" ? 8 : 0);
+  const legW = nm ? Math.max(...multi.map(m => m.label.length)) * 6.6 + 40 : 0;
+  const W = Math.max(width + 2 * M, legW, cv ? 260 : 0), H = top + (PED.G - 1) * GY + S + 56 + (cv ? 20 : 0);
+  const X = id => M + x[id], Y = id => top + gen[id] * GY;
+  const out = [];
+  if (title) out.push(`<text x="${M - S/2}" y="18" font-size="13" font-weight="600" fill="var(--fg)">${esc(title)}</text>`);
+  if (nm) multi.forEach((m, i) => {
+    const y = (title ? 34 : 6) + i * 18;
+    out.push(`<rect x="${M - S/2}" y="${y}" width="12" height="12" rx="3" fill="${m.color}"/><text x="${M - S/2 + 18}" y="${y + 10}" font-size="11.5" fill="var(--fg)">${esc(m.label)}</text>`);
+  });
+  couples.forEach(c => {
+    const y = Y(c.fa), x1 = Math.min(X(c.fa), X(c.mo)) + S/2, x2 = Math.max(X(c.fa), X(c.mo)) - S/2;
+    if (Y(c.mo) === y) {
+      out.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--fg)" stroke-width="1.4"/>`);
+      if (c.consang) out.push(`<line x1="${x1}" y1="${y+4}" x2="${x2}" y2="${y+4}" stroke="var(--fg)" stroke-width="1.4"/>`);
+    }
+    const mx = (X(c.fa) + X(c.mo)) / 2, ks = c.kids, ky = Y(ks[0]) - S/2 - 22;
+    out.push(`<line x1="${mx}" y1="${y + (c.consang ? 4 : 0)}" x2="${mx}" y2="${ky}" stroke="var(--fg)" stroke-width="1.4"/>`);
+    const xs = ks.map(X).concat([mx]);
+    out.push(`<line x1="${Math.min(...xs)}" y1="${ky}" x2="${Math.max(...xs)}" y2="${ky}" stroke="var(--fg)" stroke-width="1.4"/>`);
+    ks.forEach(k => out.push(`<line x1="${X(k)}" y1="${ky}" x2="${X(k)}" y2="${Y(k) - S/2}" stroke="var(--fg)" stroke-width="1.4"/>`));
+  });
+  order.forEach(id => {
+    const p = P[id], cx = X(id), cy = Y(id), aff = p.aff === "2", unk = p.aff !== "1" && p.aff !== "2";
+    const gt = nm ? null : (p.sm ? gtOf(p.sm) : null);
+    const carrier = gt && /[1-9]/.test(gt), nocall = gt != null && (!gt || /\./.test(gt));
+    const mgts = nm && p.sm ? multi.map(m => m.gtOf(p.sm)) : null;
+    const allCar = mgts && nm > 1 && mgts.every(g => g && /[1-9]/.test(g));
+    const seq = !!p.sm;
+    const fill = aff ? (seq ? "var(--fg)" : "var(--unseq-fill)") : "var(--card)";
+    const stroke = seq ? "var(--fg)" : "var(--unseq)";
+    const dash = p.virt ? ' stroke-dasharray="3 3"' : "";
+    let shape;
+    if (p.sex === "1") shape = `<rect x="${cx - S/2}" y="${cy - S/2}" width="${S}" height="${S}"`;
+    else if (p.sex === "2") shape = `<circle cx="${cx}" cy="${cy}" r="${S/2}"`;
+    else shape = `<polygon points="${cx},${cy - S/2 - 2} ${cx + S/2 + 2},${cy} ${cx},${cy + S/2 + 2} ${cx - S/2 - 2},${cy}"`;
+    if (carrier || allCar) out.push(shape.replace(/x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/, (m, a, b, w, h) => `x="${+a - 4}" y="${+b - 4}" width="${+w + 8}" height="${+h + 8}"`)
+                           .replace(/r="([\d.]+)"/, (m, r) => `r="${+r + 4}"`)
+                           .replace(/points="[^"]+"/, `points="${cx},${cy - S/2 - 7} ${cx + S/2 + 7},${cy} ${cx},${cy + S/2 + 7} ${cx - S/2 - 7},${cy}"`)
+                + ` fill="none" stroke="var(--unev)" stroke-width="3"/>`);
+    const tag = shape.startsWith("<rect") ? "rect" : shape.startsWith("<circle") ? "circle" : "polygon";
+    const gtTxt = mgts ? " · " + mgts.map((g, i) => `variant ${i + 1}: ${g || "no call"}`).join(", ") : gt != null ? " · " + (gt || "no call") : "";
+    out.push(`${shape}${seq && D.clin ? ` class="pp" data-sm="${esc(p.sm)}"` : ""} fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dash}><title>${esc(p.sm || id)} · ${aff ? "affected" : unk ? "status unknown" : "unaffected"}${esc(gtTxt)}${p.sm ? "" : " · not sequenced"}${allCar ? " · carries all selected variants" : ""}</title></${tag}>`);
+    if (unk && !p.virt) out.push(`<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" fill="${seq ? "var(--muted)" : "var(--unseq)"}">?</text>`);
+    if (seq) out.push(`<text x="${cx}" y="${cy + S/2 + 15}" text-anchor="middle" font-size="11" fill="var(--fg)">${esc(p.sm.replace(/^Sample_/, ""))}</text>`);
+    const cval = cv && seq ? ((D.clin.by[p.sm] || {})[cv[0]]) : undefined;
+    if (cval !== undefined) {
+      if (cv[1] === "binary") out.push(`<circle cx="${cx - S/2 - 4}" cy="${cy - S/2 - 4}" r="5" fill="${cval === "Yes" ? "var(--clin)" : "var(--card)"}" stroke="var(--clin)" stroke-width="1.6" pointer-events="none"/>`);
+      else out.push(`<text x="${cx + S/2 + 5}" y="${cy + S/2 - 1}" font-size="10" font-weight="600" fill="var(--clin)" pointer-events="none">${esc(short(String(cval), 11))}</text>`);
+    }
+    const fl = seq && flags[p.sm];
+    if (fl) out.push(`<g><circle cx="${cx + S/2 + 3}" cy="${cy - S/2 - 3}" r="7" fill="${fl === "error" ? "var(--err)" : "var(--warn)"}"/><text x="${cx + S/2 + 3}" y="${cy - S/2 + 1}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">!</text><title>${fl === "error" ? "Genotype incompatible with inheritance" : "Needs an unsequenced parent to carry the variant"}</title></g>`);
+    if (mgts) {
+      const bw = 18, gap = 2, by = cy + S/2 + 21, x0 = cx - (nm * bw + (nm - 1) * gap) / 2;
+      mgts.forEach((g, i) => {
+        const t = (g || "./.").replace("|", "/"), car = g && /[1-9]/.test(g), nc = !g || /\./.test(g), bx = x0 + i * (bw + gap);
+        out.push(`<rect x="${bx}" y="${by}" width="${bw}" height="15" rx="3" fill="${car ? multi[i].color : "var(--card)"}" stroke="${nc ? "var(--line)" : multi[i].color}" stroke-width="${car ? 1 : 1.3}"${nc ? ' stroke-dasharray="2 2"' : ""}/>`);
+        out.push(`<text x="${bx + bw / 2}" y="${by + 10.5}" text-anchor="middle" font-size="8" font-weight="650" fill="${car ? "#fff" : nc ? "var(--faint)" : "var(--muted)"}">${esc(t)}</text>`);
+      });
+    }
+    if (gt != null) {
+      const t = (gt || "./.").replace("|", "/"), bw = 30, by = cy + S/2 + 21;
+      const bg = carrier ? "var(--unev)" : "var(--card)", fg = carrier ? "#fff" : nocall ? "var(--faint)" : "var(--fg)";
+      out.push(`<rect x="${cx - bw/2}" y="${by}" width="${bw}" height="15" rx="4" fill="${bg}" stroke="${carrier ? "var(--unev)" : "var(--line)"}"${nocall ? ' stroke-dasharray="2 2"' : ""}/>`);
+      out.push(`<text x="${cx}" y="${by + 11}" text-anchor="middle" font-size="10" font-weight="600" fill="${fg}">${esc(t)}</text>`);
+    }
+  });
+  if (cv) out.push(cv[1] === "binary"
+      ? (() => { const x0 = M - S/2, x1 = x0 + 14 + (cv[0].length + 5) * 6.4 + 12;
+          return `<g><circle cx="${x0 + 5}" cy="${H - 12}" r="5" fill="var(--clin)"/><text x="${x0 + 14}" y="${H - 8}" font-size="11" fill="var(--fg)">${esc(cv[0])}: yes</text><circle cx="${x1 + 5}" cy="${H - 12}" r="5" fill="var(--card)" stroke="var(--clin)" stroke-width="1.6"/><text x="${x1 + 14}" y="${H - 8}" font-size="11" fill="var(--fg)">no · no mark: no data</text></g>`; })()
+      : `<text x="${M - S/2}" y="${H - 8}" font-size="11" fill="var(--clin)" font-weight="600">${esc(cv[0])}</text><text x="${M - S/2 + 8 + cv[0].length * 6.6}" y="${H - 8}" font-size="11" fill="var(--muted)">next to each sequenced member (blank: no data)</text>`);
+  return `<svg class="pedsvg" viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="Pedigree">${out.join("")}</svg>`;
+}
+const PED_LEGEND = `<div class="pedleg"><span><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" fill="var(--fg)"/></svg> affected</span>
+  <span><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" fill="var(--card)" stroke="var(--fg)"/></svg> unaffected</span>
+  <span><svg width="18" height="18"><rect x="3" y="3" width="12" height="12" fill="var(--card)" stroke="var(--fg)"/><rect x="0.5" y="0.5" width="17" height="17" fill="none" stroke="var(--unev)" stroke-width="2"/></svg> carrier</span>
+  <span><span class="pedb">./.</span> no genotype</span>
+  <span><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" fill="var(--card)" stroke="var(--unseq)"/></svg> not sequenced</span>
+  <span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="var(--err)"/><text x="7" y="11" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">!</text></svg> Mendelian inconsistency</span></div>`;
+// ---- figure export (SVG or PNG): colours resolved, fixed size, white background for PNG ----
+function svgForExport(svg){
+  const css = getComputedStyle(document.documentElement);
+  const vb = (svg.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+  const w = vb[2] || svg.clientWidth, h = vb[3] || svg.clientHeight;
+  const c = svg.cloneNode(true);
+  c.removeAttribute("style"); c.setAttribute("width", w); c.setAttribute("height", h);
+  c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  c.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+  c.querySelectorAll("title").forEach(t => t.remove());
+  const s = new XMLSerializer().serializeToString(c).replace(/var\(--([a-z0-9-]+)\)/g, (m, v) => css.getPropertyValue("--" + v).trim() || "#000");
+  return {s, w, h};
+}
+function saveBlob(blob, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportFigure(svg, name, fmt){
+  if (!svg) return;
+  const {s, w, h} = svgForExport(svg);
+  if (fmt === "svg") { saveBlob(new Blob([s], {type: "image/svg+xml"}), name + ".svg"); return; }
+  const scale = 3, img = new Image();
+  img.onload = () => {
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+    const g = cv.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => saveBlob(b, name + ".png"), "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+}
+window.pedDownload = function(btn){
+  exportFigure(btn.closest(".pedwrap").querySelector("svg.pedsvg"), (btn.dataset.name || D.family) + ".pedigree", btn.dataset.fmt || "svg");
+};
+
+// ---- detail ----
+function links(r){
+  const chr = r.CHROM.replace("chr",""), L = [];
+  L.push(["gnomAD", `https://gnomad.broadinstitute.org/variant/${chr}-${r.POS}-${r.REF}-${r.ALT}?dataset=gnomad_r4`]);
+  const vcv = (r.ClinVar_current || "").match(/\[VCV(\d+)\]/);
+  if (vcv) L.push(["ClinVar", `https://www.ncbi.nlm.nih.gov/clinvar/variation/${vcv[1]}/`]);
+  L.push(["UCSC", `https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=${r.CHROM}:${Math.max(1, +r.POS - 50)}-${+r.POS + 50}`]);
+  if (isNC(r)) {
+    const REFSEQ = {"1":"NC_000001.11","2":"NC_000002.12","3":"NC_000003.12","4":"NC_000004.12","5":"NC_000005.10","6":"NC_000006.12",
+      "7":"NC_000007.14","8":"NC_000008.11","9":"NC_000009.12","10":"NC_000010.11","11":"NC_000011.10","12":"NC_000012.12",
+      "13":"NC_000013.11","14":"NC_000014.9","15":"NC_000015.10","16":"NC_000016.10","17":"NC_000017.11","18":"NC_000018.10",
+      "19":"NC_000019.10","20":"NC_000020.11","21":"NC_000021.9","22":"NC_000022.11","X":"NC_000023.11","Y":"NC_000024.10"};
+    const acc = REFSEQ[r.CHROM.replace("chr","")];
+    if (acc) L.push(["RegulomeDB", `https://regulomedb.org/search?regions=${acc}:${+r.POS - 1}:${r.REF}:${r.ALT}&genome=GRCh38`]);
+    L.push(["UCSC + JASPAR TFBS", `https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=${r.CHROM}:${Math.max(1, +r.POS - 25)}-${+r.POS + 25}&hubUrl=${encodeURIComponent("https://mencius-pub.uio.no/JASPAR/JASPAR_familial_binding_sites/2026/hub.txt")}`]);
+    L.push(["Ensembl regulation", `https://www.ensembl.org/Homo_sapiens/Location/View?r=${r.CHROM.replace("chr","")}:${Math.max(1, +r.POS - 50)}-${+r.POS + 50}`]);
+  }
+  if (r.SYMBOL) { L.push(["GeneCards", `https://www.genecards.org/cgi-bin/carddisp.pl?gene=${encodeURIComponent(r.SYMBOL)}`]);
+                  L.push(["GenCC", `https://search.thegencc.org/genes/${encodeURIComponent(r.SYMBOL)}`]); }
+  L.push(["IGV (local)", `http://localhost:60151/goto?locus=${r.CHROM}:${Math.max(1, +r.POS - 40)}-${+r.POS + 40}`]);
+  return `<div class="links">${L.map(([l,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`;
+}
+function kvBlock(title, kv){
+  const dl = kv.filter(([,v]) => v !== undefined && v !== "" && v !== null && v !== false).map(([k,v]) => `<dt>${esc(k)}</dt><dd>${v && v.html ? v.html : esc(v)}</dd>`).join("");
+  return dl ? `<div class="kvh">${esc(title)}</div><dl class="kv">${dl}</dl>` : "";
+}
+function ncBlocks(r){
+  const drop = (items, label) => items.length ? {html: `<details class="dd"><summary>${esc(label)}</summary><ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`} : "";
+  const SETN = {scE2G_fetal: "Fetal heart", scE2G_cardioid: "Cardioid"};
+  const e2g = (r.gene_e2g_links || "").split(";").filter(Boolean).map(x => { const i = x.indexOf(":"); return i < 0 ? ["", x] : [x.slice(0, i), x.slice(i + 1)]; })
+      .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], undefined, {numeric: true}));
+  const bySet = {}; e2g.forEach(([st]) => bySet[st] = (bySet[st] || 0) + 1);
+  const mods = (r.CBP_PRIO_MODELS || "").split(",").filter(Boolean).map(x => { const i = x.lastIndexOf(":"); return `${x.slice(0, i)}  ${fmt2(x.slice(i + 1))}`; });
+  const eg = (r.CBP_E2G_GENE || "").split(",").filter(Boolean);
+  return kvBlock("Variant (non-coding)", [
+      ["Locus", `${r.CHROM}:${fmtInt(r.POS)} ${r.REF}>${r.ALT}`], ["ID", r.Existing_variation], ["Site filter", r.FILTER], ["QUAL", r.QUAL],
+      ["Evidence", `${LEVEL[lvl(r)]} · ${r.var_evidence || "no predictor"}`],
+      ["gnomAD v4 AF (grpmax)", r.MAF === undefined || +r.MAF === 0 ? "absent" : fmtAF(+r.MAF) + (r.gnomADv4_grpmax_joint ? " · " + r.gnomADv4_grpmax_joint : "")],
+      ["Families in the cohort", r.N_FAM ? `${r.N_FAM} · ${(r.FAMILIES || "").replace(/,/g, ", ")}` : ""],
+      ["CADD / phyloP 100way", [r.CADD_phred, r.phyloP100way_vertebrate].map(v => v || "–").join(" / ")],
+    ]) + kvBlock("Link to " + (r.SYMBOL || "the gene"), [
+      ["Link types", (r.gene_links || "").split(",").map(l => CLASS[l] || l).join(", ")],
+      ["scE2G links", drop(e2g.map(([st, ct]) => `${SETN[st] || st} · ${ct}`), `${e2g.length} cell type${e2g.length === 1 ? "" : "s"} (` +
+          Object.entries(bySet).map(([st, n]) => `${(SETN[st] || st).toLowerCase()} ${n}`).join(", ") + ")")],
+      ["Promoter (gene:strand)", r.PROM_LINK],
+      ["Within 10 kb", [r.PROX_UP && "upstream of " + r.PROX_UP, r.PROX_DOWN && "downstream of " + r.PROX_DOWN].filter(Boolean).join("; ")],
+      ["Nearest genes", r.CBP_NEAREST], ["ATAC peak (LV consensus)", r.ATAC_PEAK === "1" ? "yes" : ""],
+    ]) + kvBlock("PromoterAI", [
+      ["Score for this gene", r.PAI_gene_score !== undefined ? `${fmt2(r.PAI_gene_score)} (${r.PAI_level})` : ""],
+      ["All genes (gene:strand:score)", (r.PAI_DETAIL || "").replace(/,/g, ", ")],
+    ]) + kvBlock("ChromBPNet", [
+      ["Level", r.CBP_level && r.CBP_level !== "none" ? `${r.CBP_level} (from ${r.CBP_model_level_set}, logFC ${fmt2(r.CBP_logfc_level_set)})` : ""],
+      ["Models prioritizing it", r.CBP_N_PRIO !== undefined ? `${r.CBP_N_PRIO} of all, ${r.CBP_N_PRIO_CARDIAC} cardiac` : ""],
+      ["Top cardiac model", r.CBP_MODEL_CARDIAC ? `${r.CBP_MODEL_CARDIAC} · logFC ${fmt2(r.CBP_LOGFC_CARDIAC)}` : ""],
+      ["Top model (any)", r.CBP_MODEL_ANY ? `${r.CBP_MODEL_ANY} · logFC ${fmt2(r.CBP_LOGFC_ANY)} · JSD ${r.CBP_JSD_ANY || "–"} · active allele quantile ${r.CBP_AAQ_ANY || "–"}` : ""],
+      ["Prioritizing models", drop(mods, `${mods.length} models (${r.CBP_N_PRIO_CARDIAC || 0} cardiac), by |logFC|`)],
+      ["scE2G genes of the element", drop(eg, `${eg.length} gene${eg.length === 1 ? "" : "s"}`)],
+    ]) + motifBlock(r);
+}
+function detail(r){
+  const gtc = (gt, lq) => (/[1-9]/.test(gt) ? "carrier" : (/\./.test(gt) || !gt) ? "nocall" : "ref") + (lq ? " lowq" : "");
+  const grp = {Unaffected:"g-unaff",Affected:"g-aff",Unknown:"g-unk"};
+  const strip = ["Unaffected","Unknown","Affected"].map(g => {
+    const idx = D.members.map((m,i) => i).filter(i => D.groups[i] === g);
+    if (!idx.length) return "";
+    return `<div class="gtgroup ${grp[g]}"><span class="gl">${g}</span><div class="gts">${idx.map(i => {
+      const gt = (r.gt[i] || "./.").replace("|", "/"), ad = r.ad[i] || "", gq = r.gq[i];
+      return `<span class="gt ${gtc(r.gt[i], r.lq[i])}" title="${esc(D.members[i])} (${esc(D.conditions[i])}): ${esc(r.gt[i] || "no call")} · AD ${esc(ad || "–")} · GQ ${esc(gq || "–")}${r.lq[i] ? " · low quality" : ""}"><b>${esc(gt)}</b>${esc(D.members[i].replace(/^Sample_/,""))}<span class="ad">${esc(ad)}${gq ? " · " + esc(gq) : ""}</span></span>`;
+    }).join("")}</div></div>`;
+  }).join("");
+  const yes = v => truthy(v) ? "yes" : "";
+  const panels = [truthy(r.panel_HCM) && "HCM", truthy(r.panel_IHD) && "inherited heart disease", truthy(r.panel_DCM_LVNC) && "DCM/LVNC"].filter(Boolean).join(", ");
+  const left = (isNC(r) ? ncBlocks(r) : kvBlock("Variant", [
+      ["Locus", `${r.CHROM}:${fmtInt(r.POS)} ${r.REF}>${r.ALT}`], ["ID", r.Existing_variation], ["Site filter", r.FILTER],
+      ["QUAL / QD / VQSLOD", [r.QUAL, r.QD, r.VQSLOD].map(v => v || "–").join(" / ")],
+      ["Consequence", (r.Consequence || "").replace(/&/g, ", ")], ["Transcript", r.Feature + (r.MANE_SELECT ? " (MANE " + r.MANE_SELECT + ")" : "")],
+      ["HGVSc", r.HGVSc], ["HGVSp", r.HGVSp], ["Exon / intron", r.EXON ? "exon " + r.EXON : r.INTRON ? "intron " + r.INTRON : ""],
+      ["Evidence", `${LEVEL[lvl(r)]} · ${r.var_evidence || "no predictor"}`],
+      ["gnomAD v4 AF (grpmax)", r.MAF === undefined || +r.MAF === 0 ? "absent" : fmtAF(+r.MAF) + (r.gnomADv4_grpmax_joint ? " · " + r.gnomADv4_grpmax_joint : "")],
+      ["SpliceAI max", r.max_SpliceAI], ["REVEL", r.REVEL], ["AlphaMissense", [r.am_pathogenicity, r.am_class].filter(Boolean).join(" · ")],
+      ["MetaRNN / CADD", [r.MetaRNN_score, r.CADD_phred].map(v => v || "–").join(" / ")], ["SIFT / PolyPhen", [r.SIFT, r.PolyPhen].filter(Boolean).join(" · ")],
+      ["phyloP 100way", r.phyloP100way_vertebrate], ["UTRannotator", [r["5UTR_consequence"], r["5UTR_annotation"]].filter(Boolean).join(" · ")],
+      ["Regulatory feature", r.regulatory_feature], ["TF motifs", r.motifs],
+      ["ClinVar (current)", r.ClinVar_current], ["ClinVar (dbNSFP 2023)", [r.clinvar_clnsig, r.clinvar_trait].filter(Boolean).join(" · ")],
+    ])) + kvBlock("Family", [
+      ["Segregation", r.seg_tier === "complete" ? "all affected carry it" : r.seg_tier === "minus_one" ? "all affected but one" : `carried by ${+r.n_affected_carrier + (+r.n_affected_carrier_lowq)} of ${r.n_affected} affected`],
+      ["Affected", `${+r.n_affected_carrier + (+r.n_affected_carrier_lowq)}/${r.n_affected} carriers (${r.n_affected_carrier_lowq} low quality), ${r.n_affected_hom} hom, ${r.n_affected_noncarrier} confident non-carriers, ${r.n_affected_uncalled} uncalled`],
+      ["Unaffected", `${+r.n_unaffected_carrier + (+r.n_unaffected_carrier_lowq)}/${r.n_unaffected} carriers (${r.n_unaffected_carrier_lowq} low quality), ${r.n_unaffected_noncarrier} confident non-carriers, ${r.n_unaffected_uncalled} uncalled`],
+      ["Allele balance outliers", r.AB_outliers], ["Pedigree check", r.mendel_detail],
+    ]) + kvBlock("Gene · " + (r.SYMBOL || "—"), [
+      ["Known in cardiac disease", KNOWN[kn(r)]], ["GenCC (HCM)", r.gencc_hcm], ["GenCC (cardiomyopathy)", r.gencc_cardiomyopathy],
+      ["Panels", panels], ["HCM GWAS", yes(r.GWAS_HCM)],
+      ["Plausibility", `${r.plausibility || 0}/4${r.plausibility_groups ? " · " + groupsEn(r.plausibility_groups) : ""}`],
+      ["Heart (HPA)", truthy(r.heart_enriched) ? "enriched" : truthy(r.heart_detected) ? "detected" : ""], ["vCM tau", r.vCM_tau],
+      ["HCM multiome (DE)", r.omics_DE], ["IMPC cardiovascular", r.IMPC_CV], ["ZFIN cardiovascular", r.ZFIN_CV],
+      ["Sarcomere (GO)", yes(r.sarcomeric)], ["Interacts with sarcomere", r.interacts_sarcomere], ["Interacts with HCM panel", r.interacts_HCM_panel],
+      ["Heart GO terms", r.heart_GO ? r.heart_GO_n + " · " + short(r.heart_GO.replace(/;/g, ", "), 220) : ""],
+      ["LOEUF / pLI / LoFtool", [r.LOEUF, r.pLI_gene_value, r.LoFtool].map(v => v || "–").join(" / ")],
+    ]) + links(r);
+  const others = (inHcm(r) ? HCM : D.rows).filter(o => o.variant_id === r.variant_id && o.uid !== r.uid);
+  const sameGene = r.SYMBOL ? (inHcm(r) ? HCM : D.rows).filter(o => o.SYMBOL === r.SYMBOL && o.variant_id !== r.variant_id) : [];
+  const oth = (others.length ? `<div class="others">Same variant, other gene: ${others.map(o => `<a data-open="${esc(o.uid)}">${esc(o.SYMBOL)} (${esc(CLASS[o.var_class])}, ${LEVEL[lvl(o)].toLowerCase()})</a>`).join(", ")}</div>` : "")
+    + (sameGene.length ? `<div class="others">Same gene, other variants: ${sameGene.map(o => `<a data-open="${esc(o.uid)}">${esc(varLabel(o))} (${esc(CLASS[o.var_class])}, ${LEVEL[lvl(o)].toLowerCase()})</a>`).join(", ")}</div>` : "");
+  const stripBlock = `<div class="kvh">Genotypes</div><div class="gtstrip">${strip}</div>
+      <div class="note">Filled = carrier, hatched = no genotype, empty = reference; dashed border = low quality (GQ &lt; ${D.min_gq} or depth &lt; ${D.min_dp}). Under each box: ref,alt reads · GQ.</div>${oth}`;
+  let right = stripBlock;
+  if (PED) {
+    const gi = {}; D.members.forEach((m, i) => gi[m] = i);
+    const flags = {};
+    (r.mendel_detail || "").split("; ").filter(Boolean).forEach(t => {
+      const warn = t.startsWith("(warning) "), lab = t.replace("(warning) ", "").split(" ")[0];
+      const sm = D.members.find(m => m === lab || m.replace(/^Sample_/, "") === lab);
+      if (sm && flags[sm] !== "error") flags[sm] = warn ? "warn" : "error";
+    });
+    const ttl = `${r.SYMBOL || ""} ${hgvsShort(r)} · ${varLabel(r)}`.trim();
+    right += `<div class="pedwrap" style="margin-top:14px"><div class="pedhead"><b>Genotypes in the pedigree</b><span><button class="btn small" data-fmt="svg" data-name="${esc(r.variant_id.replace(/:/g,"_"))}" onclick="pedDownload(this)">SVG</button> <button class="btn small" data-fmt="png" data-name="${esc(r.variant_id.replace(/:/g,"_"))}" onclick="pedDownload(this)">PNG</button></span></div>${pedigreeSVG(sm => sm in gi ? r.gt[gi[sm]] : null, ttl, flags)}${PED_LEGEND}</div>`;
+  }
+  return `<tr class="detail"><td colspan="${COLS.length}"><div class="dgrid"><div>${left}</div><div>${right}</div></div></td></tr>`;
+}
+
+// ---- candidate plot ----
+const CLASS_COL = {"LoF":"var(--c-lof)","splicing":"var(--c-spl)","missense_inframe":"var(--c-mis)","5UTR":"var(--c-u5)","3UTR":"var(--c-u3)","regulatory":"var(--c-reg)","other":"var(--faint)",
+  "promoter+scE2G":"#7A4A1E","promoter":"#B83A6E","scE2G":"#D9A521","proximity":"#C9A3B6","nearest":"#bdbbb4"};
+const XOPT = {
+  maf:   {lab:"gnomAD v4 AF (grpmax, log scale)", f:r => -Math.log10(mafVal(r) + 1e-6), maf:true},
+  plaus: {lab:"Gene plausibility (evidence groups, 0–4)", f:r => +r.plausibility || 0, ticks:[0,1,2,3,4]},
+  known: {lab:"Gene known in cardiac disease", f:kn, ticks:[0,1,2,3,4], tl:["none","GWAS","other cardiac","HCM panel","GenCC HCM"]},
+  level: {lab:"Variant evidence level", f:lvl, ticks:[0,1,2,3], tl:LEVEL},
+  cadd:  {lab:"CADD phred", f:r => { const v = parseFloat(String(r.CADD_phred || "").split("&")[0]); return isNaN(v) ? null : v; }},
+};
+const jit = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000 - 0.5; };
+const disarray = r => (+r.n_affected - (+r.n_affected_carrier) - (+r.n_affected_carrier_lowq)) + (+r.n_unaffected_carrier) + (+r.n_unaffected_carrier_lowq);
+const RAD = [8.5, 6.2, 4.6, 3.5];
+function starPath(cx, cy, R){
+  const p = [];
+  for (let i = 0; i < 10; i++){ const a = -Math.PI/2 + i * Math.PI/5, rr = i % 2 ? R * .45 : R; p.push((cx + rr*Math.cos(a)).toFixed(1) + "," + (cy + rr*Math.sin(a)).toFixed(1)); }
+  return "M" + p.join("L") + "Z";
+}
+function renderPlot(rs){
+  const X = XOPT[$("#px").value], Y = XOPT[$("#py").value];
+  const best = new Map();
+  rs.forEach(r => { const b = best.get(r.variant_id); if (!b || lvl(r) > lvl(b) || (lvl(r) === lvl(b) && kn(r) > kn(b))) best.set(r.variant_id, r); });
+  let pts = [...best.values()].map(r => ({r, xv: X.f(r), yv: Y.f(r), d: disarray(r)}));
+  const nmiss = pts.filter(p => p.xv === null || p.yv === null).length;
+  pts = pts.filter(p => p.xv !== null && p.yv !== null);
+  // axis: domain, ticks and how a value becomes a position (categories and "absent" AF get a small jitter)
+  const axis = (A, vals, key) => {
+    if (A.ticks) return {lo: A.ticks[0] - .6, hi: A.ticks[A.ticks.length - 1] + .6, cat: true,
+      ticks: A.ticks.map(t => [t, A.tl ? A.tl[t] : String(t)]), pos: (v, id) => v + jit(id + key) * .62};
+    if (A.maf) { const lo = Math.min(2, Math.floor(Math.min(6, ...vals))) - .25, ks = [];
+      for (let k = Math.ceil(lo); k <= 6; k++) ks.push([k, k === 6 ? "absent" : "1e-" + k]);
+      return {lo, hi: 6.3, ticks: ks, pos: (v, id) => v >= 5.99 ? 6 + jit(id + key) * .3 : v}; }
+    const lo = Math.floor(Math.min(0, ...vals)), hi = Math.ceil(Math.max(10, ...vals) / 5) * 5;
+    return {lo, hi, ticks: Array.from({length: Math.floor((hi - lo) / 5) + 1}, (_, i) => [lo + i * 5, String(lo + i * 5)]), pos: v => v};
+  };
+  const AX = axis(X, pts.map(p => p.xv), "x"), AY = axis(Y, pts.map(p => p.yv), "y");
+  const W = 640, H = 430, m = {l: Math.max(54, 34 + 6.2 * Math.max(...AY.ticks.map(t => t[1].length))), r: 16, t: 14, b: 48},
+        pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const sx = v => m.l + pw * (v - AX.lo) / (AX.hi - AX.lo), sy = v => m.t + ph * (1 - (v - AY.lo) / (AY.hi - AY.lo));
+  pts.forEach(p => { p.px = sx(AX.pos(p.xv, p.r.variant_id)); p.py = sy(AY.pos(p.yv, p.r.variant_id)); p.rad = RAD[Math.min(p.d, 3)]; p.star = kn(p.r) >= 2; });
+  const o = [];
+  // grid and axes
+  AY.ticks.forEach(([t, l]) => {
+    const y = sy(t);
+    o.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line)" ${AY.cat ? 'stroke-dasharray="2 3"' : ""}/>`);
+    o.push(`<text x="${m.l - 7}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(l)}</text>`);
+  });
+  AX.ticks.forEach(([t, l]) => {
+    const x = sx(t);
+    o.push(`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)" ${AX.cat ? 'stroke-dasharray="2 3"' : ""}/>`);
+    o.push(`<text x="${x}" y="${H - m.b + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(l)}</text>`);
+  });
+  o.push(`<text x="${m.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--fg)">${esc(X.lab)}</text>`);
+  o.push(`<text transform="translate(14 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--fg)">${esc(Y.lab)}</text>`);
+  // points: large (concordant) last so they stay on top
+  pts.sort((a, b) => a.rad - b.rad || lvl(a.r) - lvl(b.r));
+  pts.forEach(p => {
+    const r = p.r, col = CLASS_COL[r.var_class] || "var(--unk)", open = openId && r.uid === openId;
+    const tip = `${r.SYMBOL || "—"} ${hgvsShort(r)} · ${CLASS[r.var_class] || r.var_class} · ${LEVEL[lvl(r)]} evidence\n${varLabel(r)} · AF ${r.MAF === undefined || +r.MAF === 0 ? "absent" : fmtAF(+r.MAF)}\nAffected ${+r.n_affected_carrier + (+r.n_affected_carrier_lowq)}/${r.n_affected} · unaffected carriers ${+r.n_unaffected_carrier + (+r.n_unaffected_carrier_lowq)}/${r.n_unaffected} · discordant ${p.d}\nGene: ${KNOWN[kn(r)]}, plausibility ${r.plausibility || 0}/4`;
+    if (open) o.push(`<circle cx="${p.px}" cy="${p.py}" r="${p.rad + 6}" fill="none" stroke="var(--fg)" stroke-width="2"/>`);
+    if (selIdx(r.uid) >= 0) o.push(`<circle cx="${p.px}" cy="${p.py}" r="${p.rad + 3.5}" fill="none" stroke="${SELC[selIdx(r.uid)]}" stroke-width="3"/>`);
+    const attrs = `class="pt" data-uid="${esc(r.uid)}" fill="${col}" fill-opacity=".9" stroke="var(--card)" stroke-width="1"`;
+    const dia = (x, y, R) => `M${x},${y - R}L${x + R},${y}L${x},${y + R}L${x - R},${y}Z`;
+    o.push(p.star ? `<path d="${starPath(p.px, p.py, p.rad * 1.45)}" ${attrs}><title>${esc(tip)}</title></path>`
+                  : isNC(r) ? `<path d="${dia(p.px, p.py, p.rad * 1.3)}" ${attrs}><title>${esc(tip)}</title></path>`
+                  : `<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="${p.rad}" ${attrs}><title>${esc(tip)}</title></circle>`);
+  });
+  // labels: highest priority first, skipped where they would overlap
+  const boxes = [], cw = 6.3;
+  const pri = pts.slice().sort((a, b) => (a.d - b.d) || (lvl(b.r) - lvl(a.r)) || (kn(b.r) - kn(a.r)) || (b.yv - a.yv));
+  const free = bx => bx.x0 >= m.l && bx.x1 <= W - m.r && bx.y0 >= m.t && bx.y1 <= H - m.b &&
+    !boxes.some(b => bx.x0 < b.x1 && bx.x1 > b.x0 && bx.y0 < b.y1 && bx.y1 > b.y0) &&
+    !pts.some(q => q.px + q.rad > bx.x0 && q.px - q.rad < bx.x1 && q.py + q.rad > bx.y0 && q.py - q.rad < bx.y1);
+  let nlab = 0;
+  for (const p of pri) {
+    if (nlab >= 30 || !p.r.SYMBOL) continue;
+    const t = p.r.SYMBOL, w = t.length * cw, g = p.rad * (p.star ? 1.45 : 1) + 3;
+    const opts = [{x0: p.px + g, y0: p.py - 7}, {x0: p.px - g - w, y0: p.py - 7}, {x0: p.px - w / 2, y0: p.py - g - 14}, {x0: p.px - w / 2, y0: p.py + g}];
+    for (const c of opts) {
+      const bx = {x0: c.x0, x1: c.x0 + w, y0: c.y0, y1: c.y0 + 14};
+      if (free(bx)) { boxes.push(bx); o.push(`<text x="${bx.x0}" y="${bx.y0 + 11}" font-size="11.5" fill="var(--fg)" pointer-events="none">${esc(t)}</text>`); nlab++; break; }
+    }
+  }
+  o.push(`<text x="${W - m.r}" y="11" text-anchor="end" font-size="12" fill="var(--muted)">n = ${fmtInt(pts.length)} variants</text>`);
+  $("#plot").innerHTML = pts.length
+    ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Candidate variants: ${esc(Y.lab)} against ${esc(X.lab)}">${o.join("")}</svg>`
+    : `<div class="empty">No variants with the current filters.</div>`;
+  const present = CLASS_ORDER.filter(c => pts.some(p => p.r.var_class === c));
+  $("#plotleg").innerHTML = present.map(c => `<span><span class="sw" style="background:${CLASS_COL[c]}"></span>${esc(CLASS[c])}</span>`).join("")
+    + `<span><svg width="14" height="14"><path d="${starPath(7, 7.5, 6.5)}" fill="var(--muted)"/></svg> gene known in cardiac disease</span>`
+    + `<span><svg width="44" height="18">${[0,1,2,3].map((d, i) => `<circle cx="${5 + i * 11}" cy="9" r="${RAD[d] * .62}" fill="var(--muted)"/>`).join("")}</svg> discordant members 0 → 3+</span>`;
+  $("#plotcount").textContent = `· ${fmtInt(pts.length)} variants shown`;
+  $("#plotnote").textContent = `${fmtInt(pts.length)} variants (best gene per variant) with the current tab and filters${nmiss ? ` · ${fmtInt(nmiss)} without a value on one of the axes not shown` : ""}. Bigger point = fewer discordant members (affected without the variant + unaffected carriers). Gene names on the most concordant points that fit. Click a point to open the variant.`;
+}
+$("#plot").addEventListener("click", e => { const t = e.target.closest("[data-uid]"); if (t) openRow(t.dataset.uid); });
+["#px", "#py"].forEach(sel => $(sel).addEventListener("input", () => renderPlot(rows())));
+// the exported plot carries its legend (on screen it is HTML below the plot)
+function plotWithLegend(){
+  const svg = $("#plot svg"); if (!svg) return null;
+  const c = svg.cloneNode(true), NS = "http://www.w3.org/2000/svg";
+  const [x0, y0, W, H] = (svg.getAttribute("viewBox") || "0 0 640 430").split(/\s+/).map(Number);
+  const items = [...document.querySelectorAll("#plotleg .sw")].map(sw => [sw.style.background, sw.parentElement.textContent.trim()]);
+  let x = 54, y = H + 16, rowH = 18, out = "";
+  const add = (w, html) => { if (x + w > W - 10) { x = 54; y += rowH; } out += html(x, y); x += w + 14; };
+  items.forEach(([col, t]) => add(16 + t.length * 6.2, (x, y) => `<rect x="${x}" y="${y - 9}" width="10" height="10" rx="2" fill="${col}"/><text x="${x + 15}" y="${y}" font-size="11" fill="var(--muted)">${esc(t)}</text>`));
+  add(170, (x, y) => `<path d="${starPath(x + 5, y - 4, 6)}" fill="var(--muted)"/><text x="${x + 15}" y="${y}" font-size="11" fill="var(--muted)">gene known in cardiac disease</text>`);
+  add(220, (x, y) => [0, 1, 2, 3].map((d, i) => `<circle cx="${x + 5 + i * 11}" cy="${y - 4}" r="${RAD[d] * .62}" fill="var(--muted)"/>`).join("") + `<text x="${x + 48}" y="${y}" font-size="11" fill="var(--muted)">discordant members 0 → 3+</text>`);
+  const g = document.createElementNS(NS, "g"); g.innerHTML = out; c.appendChild(g);
+  c.setAttribute("viewBox", `${x0} ${y0} ${W} ${y + 12}`);
+  return c;
+}
+[["#plotsvg", "svg"], ["#plotpng", "png"]].forEach(([b, f]) => $(b).addEventListener("click", () =>
+  exportFigure(plotWithLegend(), `${D.family}.variants_${$("#py").value}_vs_${$("#px").value}`, f)));
+
+// ---- candidate genes of this family that share gene sets (oligogenic hypotheses)
+const LINK_BP = 5e6;
+let gsShown = 25;
+function renderGS(rs){
+  const G = D.gsets;
+  if (!G || !G.names.length) { $("#gscard").hidden = true; return; }
+  $("#gscard").hidden = false;
+  const best = {};
+  rs.forEach(r => { const g = r.SYMBOL; if (!g || !G.g2s[g]) return; if (!best[g] || lvl(r) > lvl(best[g])) best[g] = r; });
+  // genes on the same chromosome less than LINK_BP apart are one linkage block (inherited together)
+  const order = Object.keys(best).sort((a, b) => best[a].CHROM === best[b].CHROM ? +best[a].POS - +best[b].POS : (best[a].CHROM < best[b].CHROM ? -1 : 1));
+  const block = {}; let k = -1, prev = null;
+  order.forEach(g => { const r = best[g]; if (!prev || prev.CHROM !== r.CHROM || +r.POS - +prev.POS > LINK_BP) k++; block[g] = k; prev = r; });
+  const coll = $("#gscoll").value, linked = $("#gslinked").checked;
+  const bySet = {};
+  order.forEach(g => G.g2s[g].forEach(j => { if (coll === "" || G.coll[j] === +coll) (bySet[j] = bySet[j] || []).push(g); }));
+  const combos = {};
+  Object.entries(bySet).forEach(([j, gs]) => {
+    if (gs.length < 2) return;
+    const nb = new Set(gs.map(g => block[g])).size;
+    if (!linked && nb < 2) return;
+    const key = gs.slice().sort().join("+");
+    (combos[key] = combos[key] || {genes: gs.slice().sort(), nb, sets: []}).sets.push(+j);
+  });
+  const L = Object.values(combos);
+  L.forEach(c => { c.sets.sort((a, b) => G.size[a] - G.size[b]); c.min = G.size[c.sets[0]]; });
+  L.sort((a, b) => (a.min - b.min) || (b.nb - a.nb) || (b.sets.length - a.sets.length));
+  const setTxt = j => `${esc(G.names[j])} <span class="faint">(${esc(G.collections[G.coll[j]])}, ${G.size[j]} genes)</span>`;
+  $("#gslist").innerHTML = L.length ? L.slice(0, gsShown).map(c => {
+    const uids = c.genes.map(g => best[g].uid);
+    const btn = PED ? `<button class="btn small" data-gsel="${esc(uids.slice(0, 4).join("\t"))}"${c.genes.length > 4 ? ` title="Only the first 4 genes fit in the combined pedigree"` : ""}>Show in pedigree</button>` : "";
+    const rest = c.sets.slice(3);
+    return `<div class="gsrow"><div class="gsgenes">${c.genes.map(g => `<a data-open="${esc(best[g].uid)}" title="${esc(varLabel(best[g]))}">${esc(g)}</a> <span class="lv lv${lvl(best[g])}">${LEVEL[lvl(best[g])]}</span>`).join(" ")}
+      ${c.nb < c.genes.length ? `<span class="tag soft" title="some of these genes are less than 5 Mb apart">${c.nb} linkage block${c.nb > 1 ? "s" : ""}</span>` : ""}</div>${btn}
+      <div class="gssets">${c.sets.length} gene set${c.sets.length > 1 ? "s" : ""}: ${c.sets.slice(0, 3).map(setTxt).join("; ")}${rest.length ? ` <span title="${esc(rest.map(j => G.names[j]).join("\n"))}">and ${rest.length} more</span>` : ""}</div></div>`;
+  }).join("") : `<p class="muted">No two candidate genes in the current table share a gene set${linked ? "" : " (outside the same linkage block)"}.</p>`;
+  $("#gsmore").hidden = L.length <= gsShown;
+  $("#gsmorebtn").textContent = `Show ${Math.min(25, L.length - gsShown)} more (${L.length - gsShown} hidden)`;
+  $("#gsnote").textContent = `Gene sets (Reactome, GO Biological Process, heart GO terms, curated cardiac sets) that contain two or more genes of the table above, with its current tab and filters. Rows group the sets that contain exactly the same genes, smallest (most specific) set first. The "linkage block" tag marks combinations with genes less than 5 Mb apart on the same chromosome (inherited together); untick the box to hide them. Exploratory: no statistics.`;
+}
+$("#gslist").addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) { openRow(o.dataset.open); return; }
+  const b = e.target.closest("[data-gsel]"); if (!b) return;
+  selected = b.dataset.gsel.split("\t"); renderPedOverview(); renderBody();
+  $("#pedcard").scrollIntoView({behavior: "smooth", block: "start"});
+});
+["#gscoll", "#gslinked"].forEach(s => $(s).addEventListener("input", () => { gsShown = 25; renderGS(rows()); }));
+$("#gsmorebtn").addEventListener("click", () => { gsShown += 25; renderGS(rows()); });
+if (D.gsets) D.gsets.collections.forEach((c, i) => $("#gscoll").insertAdjacentHTML("beforeend", `<option value="${i}">${esc(c)}</option>`));
+
+function renderBody(){
+  const rs = rows();
+  renderCount(rs);
+  renderPlot(rs);
+  renderGS(rs);
+  if (!rs.length){ $("#tbl tbody").innerHTML = `<tr><td colspan="${COLS.length}" class="empty">No variants match.</td></tr>`; $("#more").hidden = true; return; }
+  const vis = rs.slice(0, shown);
+  if (openId && !vis.some(r => r.uid === openId)) { const o = rs.find(r => r.uid === openId); if (o) vis.unshift(o); }
+  $("#tbl tbody").innerHTML = vis.map(r => `<tr class="main${openId===r.uid ? " open" : ""}" data-id="${esc(r.uid)}">${COLS.map(c => `<td class="${c[4] === "num" ? "num" : c[4] === "selcell" ? "selcell" : ""}">${c[2](r)}</td>`).join("")}</tr>` + (openId === r.uid ? detail(r) : "")).join("");
+  $("#more").hidden = rs.length <= shown;
+  $("#morebtn").textContent = `Show ${Math.min(PAGE, rs.length - shown)} more (${fmtInt(rs.length - shown)} hidden)`;
+}
+function fitDetail(){ const w = $(".tablewrap").clientWidth - 34; document.documentElement.style.setProperty("--wrapw", Math.max(240, w) + "px"); }
+window.addEventListener("resize", fitDetail);
+function render(){ fitDetail(); renderTabs(); renderHead(); renderMatrix(); renderBody(); }
+function openRow(uid){
+  const r = ALL.find(x => x.uid === uid); if (!r) return;
+  setTab(inHcm(r) ? "hcm" : isPass(r) ? "pass" : "nopass"); openId = uid; render();
+  const tr = document.querySelector(`tr.main[data-id="${CSS.escape(uid)}"]`);
+  if (tr) tr.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function setTab(t){
+  if (t === "hcm" && tab !== "hcm" && $("#fmaf").value === "") $("#fmaf").value = "any";
+  if (t !== "hcm" && tab === "hcm" && $("#fmaf").value === "any") $("#fmaf").value = "";
+  tab = t;
+}
+CLASS_ORDER.filter(c => ALL.some(r => r.var_class === c)).forEach(c => $("#fclass").insertAdjacentHTML("beforeend", `<option value="${c}">${esc(CLASS[c])}</option>`));
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b){ setTab(b.dataset.tab); openId = null; shown = PAGE; render(); }});
+$("#tbl thead").addEventListener("click", e => { const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k; if (k === "review" || k === "flags" && false) return; if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k === "variant" || k === "gene" || k === "maf"; } renderHead(); renderBody(); });
+$("#tbl tbody").addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) { openRow(o.dataset.open); return; }
+  if (e.target.closest("select,a,button,input")) return;
+  const tr = e.target.closest("tr.main"); if (!tr) return;
+  openId = openId === tr.dataset.id ? null : tr.dataset.id; renderBody();
+});
+$("#tbl tbody").addEventListener("change", e => { const s = e.target.closest("select.rev"); if (!s) return; if (s.value) reviews[s.dataset.id] = s.value; else delete reviews[s.dataset.id]; saveReviews(); renderMatrix(); });
+$("#morebtn").addEventListener("click", () => { shown += PAGE; renderBody(); });
+$("#fmotif-wrap").hidden = !hasMotifData;
+$("#fmotif").addEventListener("input", () => { shown = PAGE; renderMatrix(); renderBody(); });
+["#q","#fsrc","#fboth","#fknown","#fmaf","#fseg","#fheart","#funa","#frev","#fmendel"].forEach(s => $(s).addEventListener("input", () => { shown = PAGE; renderMatrix(); renderBody(); }));
+["#fclass","#flevel"].forEach(s => $(s).addEventListener("input", () => { shown = PAGE; renderMatrix(); renderBody(); }));
+$("#export").addEventListener("click", () => {
+  const seen = new Set(), lines = ["variant_id\tgene\tclass\tlevel\thgvs\tfilter\treview"];
+  ALL.forEach(r => { if (!reviews[r.variant_id] || seen.has(r.variant_id)) return; seen.add(r.variant_id);
+    lines.push([r.variant_id, r.SYMBOL || "", CLASS[r.var_class] || r.var_class, LEVEL[lvl(r)], hgvsShort(r), r.FILTER, reviews[r.variant_id]].join("\t")); });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], {type:"text/tab-separated-values"}));
+  a.download = D.family + ".snv_reviews.tsv"; document.body.appendChild(a); a.click(); a.remove();
+});
+$("#foot").textContent = "Reviews are saved in this browser only; use Export reviews to keep them. The IGV link needs IGV desktop open with its batch port (60151) enabled.";
+function renderPedOverview(){
+  if (!PED) return;
+  const rs = selected.map(u => ALL.find(r => r.uid === u)).filter(Boolean);
+  $("#pedclear").hidden = !rs.length;
+  if (!rs.length) {
+    $("#pedtitle").textContent = "Pedigree";
+    $("#pedoverview").innerHTML = pedigreeSVG(() => null);
+    $("#pedsum").innerHTML = `<span class="muted">Tick up to 4 variants in the first column of the table to see their carriers together here, one colour per variant (oligogenic inheritance).</span>`;
+    $("#pedall").dataset.name = $("#pedallpng").dataset.name = D.family;
+    return;
+  }
+  const gi = {}; D.members.forEach((m, i) => gi[m] = i);
+  const lab = r => `${r.SYMBOL || "—"} ${hgvsShort(r)} · ${varLabel(r)}`;
+  const multi = rs.map((r, i) => ({gtOf: sm => sm in gi ? r.gt[gi[sm]] : null, color: SELC[i], label: lab(r)}));
+  $("#pedtitle").textContent = `Pedigree · ${rs.length} selected variant${rs.length > 1 ? "s" : ""}`;
+  $("#pedoverview").innerHTML = pedigreeSVG(() => null, `${D.family} · combined carriers`, {}, multi);
+  const car = (r, i) => /[1-9]/.test(r.gt[i] || "");
+  const grp = g => D.members.map((m, i) => i).filter(i => D.groups[i] === g);
+  const nm = i => D.members[i].replace(/^Sample_/, "");
+  const line = (g, word) => {
+    const idx = grp(g); if (!idx.length) return "";
+    const all = idx.filter(i => rs.every(r => car(r, i)));
+    return `<div>${rs.length > 1 ? "Carry all " + rs.length : "Carry it"} · ${word}: <b>${all.length}/${idx.length}</b>${all.length ? " (" + esc(all.map(nm).join(", ")) + ")" : ""}</div>`;
+  };
+  $("#pedsum").innerHTML = rs.map((r, i) => {
+    const a = grp("Affected").filter(j => car(r, j)).length, u = grp("Unaffected").filter(j => car(r, j)).length;
+    return `<div class="sv"><span class="sw" style="background:${SELC[i]}"></span><span>${esc(lab(r))} · carriers: ${a}/${grp("Affected").length} affected, ${u}/${grp("Unaffected").length} unaffected</span></div>`;
+  }).join("") + line("Affected", "affected") + line("Unaffected", "unaffected")
+    + `<div class="note" style="margin-top:4px">Boxes under each person: one per variant, in the order above (filled = carrier). Orange frame = carries every selected variant.</div>`;
+  $("#pedall").dataset.name = $("#pedallpng").dataset.name = D.family + "_" + rs.map(r => r.SYMBOL || r.variant_id.replace(/:/g, "_")).join("_");
+}
+$("#tbl tbody").addEventListener("change", e => {
+  const b = e.target.closest("input.selbox"); if (!b) return;
+  const uid = b.dataset.uid, i = selIdx(uid);
+  if (b.checked && i < 0) {
+    if (selected.length >= 4) { b.checked = false; $("#tabnote").innerHTML = `<span class="selmsg">Up to 4 variants can be combined; untick one first.</span>`; return; }
+    selected.push(uid);
+  } else if (!b.checked && i >= 0) selected.splice(i, 1);
+  renderPedOverview(); renderBody();
+});
+$("#pedclear").addEventListener("click", () => { selected = []; renderPedOverview(); renderBody(); });
+if (PED) {
+  $("#pedcard").hidden = false; $("#toprow").classList.remove("noped");
+  renderPedOverview();
+  ["#pedall", "#pedallpng"].forEach(b => $(b).addEventListener("click", e => window.pedDownload(e.target)));
+}
+render();
+(function(){
+  const m = location.hash.match(/^#v=(.+)$/); if (!m) return;
+  const vid = decodeURIComponent(m[1]);
+  const r = D.rows.find(x => x.variant_id === vid) || HCM.find(x => x.variant_id === vid);
+  if (r) { $("#fmaf").value = "any"; $("#fseg").value = ""; $("#funa").value = ""; $("#fheart").value = ""; openRow(r.uid); }
+})();
+})();
+</script>
+</body>
+</html>
