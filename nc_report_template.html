@@ -190,6 +190,8 @@ details.mot > summary{cursor:pointer}
 details.mot ul{margin:3px 0 4px;padding-left:18px;max-height:320px;overflow:auto}
 details.mot li{margin:2px 0}
 .motlinks{font-size:12px;margin:2px 0 2px 16px;color:var(--muted)}
+.motprio{color:var(--fg);font-weight:600}
+.motstar{color:var(--accent);font-weight:600}
 .motlinks a{margin-right:6px;color:var(--accent);font-weight:600;text-decoration:none}
 </style>
 </head>
@@ -257,7 +259,7 @@ details.mot li{margin:2px 0}
       <select id="funa" aria-label="Unaffected carriers"><option value="">Any unaffected carriers</option></select>
       <select id="frev" aria-label="Review"><option value="">Any review</option><option value="none">Not reviewed</option><option value="candidate">Candidate</option><option value="artefact">Artefact</option><option value="benign">Unlikely</option><option value="validate">Validate</option></select>
       <label class="chk" id="fmendel-wrap" hidden><input type="checkbox" id="fmendel"> hide Mendelian errors</label>
-      <label class="chk" id="fmotif-wrap" hidden title="Hide non-coding variants that do not overlap a cardioid TF motif (coding variants stay)"><input type="checkbox" id="fmotif"> only non-coding with a TF motif</label>
+      <label class="chk" id="fmotif-wrap" hidden title="Hide ChromBPNet-prioritized variants that do not overlap a cardioid TF motif (coding variants and promoter-only variants stay)"><input type="checkbox" id="fmotif"> ChromBPNet variants: only with a TF motif</label>
       <span class="spacer"></span>
       <span class="rowcount" id="rowcount" aria-live="polite"></span>
       <button class="btn" id="export">Export reviews</button>
@@ -299,7 +301,7 @@ const groupsEn = s => s || "";
 const KNOWN = ["—","HCM GWAS","Other cardiac","HCM panel","HCM (GenCC ≥ moderate)"];
 const NAFF = D.groups.filter(g => g === "Affected").length, NUNA = D.groups.filter(g => g === "Unaffected").length;
 const MAXAF = D.params.max_af !== undefined ? D.params.max_af : 0.01;            // step 2 cut: what the tables hold
-/* motif-features */
+/* motif-features v2 */
 // ---- cardioid TF motifs (step 2: variants in a promoter or prioritized by ChromBPNet) ----
 const MOTIF_CT = D.motif_clusters || {};
 const hasMotifData = Object.keys(MOTIF_CT).length > 0;
@@ -313,32 +315,41 @@ function parseMotifs(r){
             cl: (cl || "").split(",").filter(Boolean)};
   });
 }
+// cardioid clusters (C<n>) whose ChromBPNet model prioritizes the variant: model names carry Ci_<n>
+const prioClusters = r => new Set((r.CBP_PRIO_MODELS || "").split(",")
+  .map(x => (x.match(/(?:^|_)Ci_(\d+(?:_\d+)?)(?=_|:|$)/) || [])[1]).filter(Boolean).map(n => "C" + n));
+const isCbpPrio = r => +r.CBP_N_PRIO > 0;
 const ctName = c => MOTIF_CT[c] ? `${c} · ${MOTIF_CT[c]}` : c;
 const clSort = (a, b) => a.localeCompare(b, undefined, {numeric: true});
 function motifBlock(r){
   if (!isNCrow(r) || !r.MOTIF_HIT) return "";
   if (r.MOTIF_HIT !== "yes") return kvBlock("Cardioid TF motifs", [["Overlap", "none (tested: in a promoter or prioritized by ChromBPNet)"]]);
-  const sites = parseMotifs(r), byFam = {};
-  sites.forEach(x => (byFam[x.fam] = byFam[x.fam] || []).push(x));
-  const fams = Object.entries(byFam).map(([fam, xs]) => ({fam, xs, cl: new Set(xs.flatMap(x => x.cl)),
+  const P = prioClusters(r), sites = parseMotifs(r), byFam = {};
+  sites.forEach(x => { x.hp = x.cl.filter(c => P.has(c)); (byFam[x.fam] = byFam[x.fam] || []).push(x); });
+  const fams = Object.entries(byFam).map(([fam, xs]) => ({fam, xs, cl: new Set(xs.flatMap(x => x.cl)), hp: new Set(xs.flatMap(x => x.hp)),
       best: Math.max(...xs.map(x => isNaN(x.score) ? -1 : x.score))}))
-    .sort((a, b) => b.cl.size - a.cl.size || b.best - a.best);
+    .sort((a, b) => b.hp.size - a.hp.size || b.cl.size - a.cl.size || b.best - a.best);
+  const star = n => n ? ` · <span class="motstar">★ ${n} in a prioritizing cell type</span>` : "";
   const allCl = new Set(sites.flatMap(x => x.cl)), nCt = Object.keys(MOTIF_CT).length;
   const html = fams.map(F => {
     const terms = motifTerms(F.fam);
     const jl = terms.map(t => `<a href="https://jaspar.elixir.no/search?q=${encodeURIComponent(t)}&tax_group=vertebrates" target="_blank" rel="noopener">${esc(t)}</a>`).join("");
-    const siteHtml = F.xs.slice().sort((a, b) => b.cl.length - a.cl.length || (b.score || 0) - (a.score || 0)).map(x => {
-      const cts = x.cl.slice().sort(clSort);
+    const siteHtml = F.xs.slice().sort((a, b) => b.hp.length - a.hp.length || b.cl.length - a.cl.length || (b.score || 0) - (a.score || 0)).map(x => {
+      const cts = x.cl.slice().sort((a, b) => P.has(b) - P.has(a) || clSort(a, b));
       return `<li><span class="mono">${esc(r.CHROM)}:${fmtInt(x.s)}-${fmtInt(x.e)} (${esc(x.strand)})</span> · ${esc(x.eff)}`
         + (isNaN(x.score) ? "" : ` · score ${x.score.toFixed(0)}`) + (x.pats.length ? ` <span class="faint">${esc(x.pats.join(", "))}</span>` : "")
-        + `<details class="mot"><summary>${cts.length} cell type${cts.length === 1 ? "" : "s"}</summary><ul>${cts.map(c => `<li>${esc(ctName(c))}</li>`).join("")}</ul></details></li>`;
+        + `<details class="mot"><summary>${cts.length} cell type${cts.length === 1 ? "" : "s"}${star(x.hp.length)}</summary><ul>${cts.map(c => P.has(c)
+            ? `<li class="motprio">★ ${esc(ctName(c))} <span class="faint">(ChromBPNet prioritizes the variant here)</span></li>` : `<li>${esc(ctName(c))}</li>`).join("")}</ul></details></li>`;
     }).join("");
-    return `<details class="mot"><summary><b>${esc(F.fam)}</b> · ${F.xs.length} site${F.xs.length === 1 ? "" : "s"} · ${F.cl.size} cell type${F.cl.size === 1 ? "" : "s"}</summary>`
+    return `<details class="mot"><summary><b>${esc(F.fam)}</b> · ${F.xs.length} site${F.xs.length === 1 ? "" : "s"} · ${F.cl.size} cell type${F.cl.size === 1 ? "" : "s"}${star(F.hp.size)}</summary>`
       + `<div class="motlinks">${jl ? "JASPAR: " + jl : "no TF name to look up"}</div><ul>${siteHtml}</ul></details>`;
   }).join("");
   return kvBlock("Cardioid TF motifs", [
     ["Overlap", `${fams.length} motif${fams.length === 1 ? "" : "s"} · ${sites.length} site${sites.length === 1 ? "" : "s"} · ${allCl.size}${nCt ? " of " + nCt : ""} cell types`],
-    ["Motifs (most cell types first)", {html}],
+    ["In prioritizing cell types", P.size ? (fams.some(F => F.hp.size)
+        ? {html: `<span class="motstar">★</span> ${fams.filter(F => F.hp.size).map(F => esc(F.fam)).join(", ")} <span class="faint">(cardioid models prioritizing the variant: ${[...P].sort(clSort).map(c => esc(ctName(c))).join(", ")})</span>`}
+        : `none of the motifs (cardioid models prioritizing the variant: ${[...P].sort(clSort).map(ctName).join(", ")})`) : "no cardioid model prioritizes the variant"],
+    ["Motifs (★ first, then most cell types)", {html}],
   ]);
 }
 function renderCount(rs){
@@ -452,7 +463,7 @@ function baseRows(){
                                            : fs === "more" ? /^minus_\d+$/.test(r.seg_tier) : r.seg_tier === fs);
   if (fh === "enriched") rs = rs.filter(r => truthy(r.heart_enriched));
   if (fu) rs = rs.filter(r => fu.startsWith("le") ? ucar(r) <= +fu.slice(2) : ucar(r) >= +fu.slice(2));
-  if ($("#fmotif").checked) rs = rs.filter(r => !isNCrow(r) || r.MOTIF_HIT === "yes");
+  if ($("#fmotif").checked) rs = rs.filter(r => !isNCrow(r) || !isCbpPrio(r) || r.MOTIF_HIT === "yes");
   if ($("#fmendel").checked) rs = rs.filter(r => !(+r.mendel_errors));
   if (fr) rs = rs.filter(r => fr === "none" ? !reviews[r.variant_id] : reviews[r.variant_id] === fr);
   return rs;
@@ -551,7 +562,7 @@ function plausCell(r){
 }
 function flagList(r){
   const f = [];
-  if (isNCrow(r) && r.MOTIF_HIT === "yes") f.push(["good", `motif ×${r.MOTIF_N}`,
+  if (isNCrow(r) && r.MOTIF_HIT === "yes") f.push(["good", `motif ×${r.MOTIF_N}` + (parseMotifs(r).some(x => x.cl.some(c => prioClusters(r).has(c))) ? " ★" : ""),
       `Overlaps ${r.MOTIF_N} cardioid TF motif${+r.MOTIF_N === 1 ? "" : "s"} (${r.MOTIF_N_SITES} sites, ${r.MOTIF_N_CELLTYPES} cell types): ${(r.MOTIF_NAMES || "").replace(/,/g, ", ")}`]);
   if (+r.mendel_errors) f.push(["warn", "Mendel ×" + r.mendel_errors, r.mendel_detail]);
   else if (r.mendel_detail) f.push(["soft", "Mendel?", r.mendel_detail]);
@@ -832,7 +843,11 @@ function links(r){
   const rs = ((r.Existing_variation || "").match(/rs\d+/) || [])[0];
   if (rs) L.push(["HaploReg (motifs)", `https://pubs.broadinstitute.org/mammals/haploreg/detail_v4.2.php?query=&id=${rs}`]);
   if (r.SYMBOL) { L.push(["GeneCards", `https://www.genecards.org/cgi-bin/carddisp.pl?gene=${encodeURIComponent(r.SYMBOL)}`]);
-                  L.push(["GenCC", `https://search.thegencc.org/genes/${encodeURIComponent(r.SYMBOL)}`]); }
+                  L.push(["GenCC", `https://search.thegencc.org/genes/${encodeURIComponent(r.SYMBOL)}`]);
+                  L.push(["Affinage", `https://affinage.wi.mit.edu/gene/${encodeURIComponent(r.SYMBOL)}`]);
+                  L.push(["GTEx (tissues)", `https://gtexportal.org/home/gene/${encodeURIComponent(r.SYMBOL)}`]);
+                  L.push(["HPA single cell", /^ENSG\d+/.test(r.Gene || "") ? `https://www.proteinatlas.org/${(r.Gene || "").split(".")[0]}-${encodeURIComponent(r.SYMBOL)}/single+cell`
+                                                                          : `https://www.proteinatlas.org/search/${encodeURIComponent(r.SYMBOL)}`]); }
   L.push(["IGV (local)", `http://localhost:60151/goto?locus=${r.CHROM}:${Math.max(1, +r.POS - 40)}-${+r.POS + 40}`]);
   return `<div class="links">${L.map(([l,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`;
 }
