@@ -100,7 +100,7 @@ sigof() { [[ -f "$1" ]] && cat "$1" || echo "pending"; }
 echo "Step 0a (cohort annotation table)"
 read -r -a ALL <<< "$FAMILIES"
 REPORT_JOBS=()
-in0=$(fp "$CBP_SUMMARY" "$CBP_MODELS" "$PAI_SCORES" "$E2G_FETAL" "$E2G_CARDIOID" \
+in0=$(fp "$CBP_SUMMARY" "$CBP_MODELS" "$PAI_SCORES" "$E2G_FETAL" "$E2G_CARDIOID" ${E2G_HCA:+"$E2G_HCA"} \
          $(for f in "${ALL[@]}"; do echo "$FILT_DIR/$f$REG_SUFFIX $PROM_DIR/$f$PROM_SUFFIX"; done))
 s0=$(echo "$in0 $FAMILIES $(cat "$HERE/build_annotations.sh" "$HERE/build_annotations.py" | md5)" | md5)
 sf0=$ANNOT_OUT/variant_annotations.sig

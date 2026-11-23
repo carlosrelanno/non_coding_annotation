@@ -4,7 +4,7 @@ Step 0a of the non-coding pipeline: one cohort-wide annotation table per variant
 
 Joins, by CHROM/POS/REF/ALT:
   - ChromBPNet (variant summary with one block of columns per model)
-  - scE2G links (fetal heart + cardioid) of every variant prioritized by ChromBPNet
+  - scE2G links (fetal heart + cardioid + Heart Cell Atlas, if given) of every variant prioritized by ChromBPNet
   - PromoterAI scores (one row per variant, gene and strand)
   - number of families carrying the variant (table written by build_annotations.sh)
 
@@ -23,7 +23,7 @@ Definitions:
                             largest |logFC| (its logFC, JSD, active allele quantile, label)
   *_CARDIAC                 same, only models with cardiac = yes in the model table
   CBP_MAX_ABS_LOGFC         largest |logFC| over all models, prioritized or not
-  scE2G                     every link (fetal heart and cardioid, any cell type) whose element
+  scE2G                     every link (fetal heart, cardioid, Heart Cell Atlas; any cell type) whose element
                             overlaps the variant; computed only for prioritized variants
   PAI_MIN / PAI_MAX         lowest / highest PromoterAI score over the variant's gene-strand rows
                             (rows skipped by PromoterAI have score NA and are ignored here)
@@ -62,9 +62,10 @@ INFO = [  # (ID, Number, Type, Description)
     ("CBP_MAX_ABS_LOGFC", "1", "Float", "Largest |logFC| over all ChromBPNet models, prioritized or not"),
     ("CBP_PRIO_MODELS", ".", "String", "label:logFC of every model that prioritized the variant, by decreasing |logFC|"),
     ("CBP_NEAREST", ".", "String", "Nearest genes (ChromBPNet summary)"),
-    ("CBP_E2G_GENE", ".", "String", "Genes linked by scE2G (fetal heart or cardioid, any cell type) to an element overlapping a ChromBPNet-prioritized variant"),
+    ("CBP_E2G_GENE", ".", "String", "Genes linked by scE2G (fetal heart, cardioid or Heart Cell Atlas, any cell type) to an element overlapping a ChromBPNet-prioritized variant"),
     ("CBP_E2G_FETAL", ".", "String", "gene:cell_type of the fetal heart scE2G links overlapping the variant"),
     ("CBP_E2G_CARDIOID", ".", "String", "gene:cell_type of the cardioid scE2G links overlapping the variant"),
+    ("CBP_E2G_HCA", ".", "String", "gene:cell_type of the Heart Cell Atlas scE2G links overlapping the variant"),
     ("CBP_E2G_N_CELLTYPES", "1", "Integer", "Number of distinct (source, cell type) with a scE2G link overlapping the variant"),
     ("PAI_SCORED", "1", "Integer", "1 if the variant has a PromoterAI score (non-NA) for at least one gene"),
     ("PAI_MIN", "1", "Float", "Lowest PromoterAI score over the variant's promoter genes"),
@@ -282,11 +283,16 @@ def overlap_links(var, links):
     return np.array(out_v, dtype=int), np.array(out_l, dtype=int)
 
 
-def e2g_annotation(cbp, fetal_path, cardioid_path, out_dir, stats):
+E2G_SETS = (("fetal_heart", "CBP_E2G_FETAL"), ("cardioid", "CBP_E2G_CARDIOID"), ("hca_heart", "CBP_E2G_HCA"))
+
+
+def e2g_annotation(cbp, fetal_path, cardioid_path, out_dir, stats, hca_path=None):
     var = cbp.loc[(cbp.CBP_PRIO == 1) | (cbp.CBP_N_PRIO > 0), KEY].reset_index()
     log(f"scE2G overlap for {len(var)} prioritized variants")
     rows = []
-    for path, source in ((fetal_path, "fetal_heart"), (cardioid_path, "cardioid")):
+    for path, source in ((fetal_path, "fetal_heart"), (cardioid_path, "cardioid"), (hca_path, "hca_heart")):
+        if not path:
+            continue
         links = read_links(path, source).reset_index(drop=True)
         vi, li = overlap_links(var, links)
         h = links.loc[li, ["source", "CellType", "TargetGene", "score", "chrom", "start", "end"]].reset_index(drop=True)
@@ -310,7 +316,7 @@ def e2g_annotation(cbp, fetal_path, cardioid_path, out_dir, stats):
     hits["pair"] = hits.TargetGene + ":" + hits.CellType
     g = hits.groupby("row")
     cbp["CBP_E2G_GENE"] = g.TargetGene.agg(uniq_join).reindex(cbp.index).fillna("")
-    for source, col in (("fetal_heart", "CBP_E2G_FETAL"), ("cardioid", "CBP_E2G_CARDIOID")):
+    for source, col in E2G_SETS:
         cbp[col] = hits[hits.source == source].groupby("row").pair.agg(uniq_join).reindex(cbp.index).fillna("")
     nct = hits.drop_duplicates(["row", "source", "CellType"]).groupby("row").size()
     cbp["CBP_E2G_N_CELLTYPES"] = nct.reindex(cbp.index)
@@ -352,6 +358,7 @@ def main():
     ap.add_argument("--promoterai", required=True, help="promoterai_scores.tsv")
     ap.add_argument("--e2g-fetal", required=True)
     ap.add_argument("--e2g-cardioid", required=True)
+    ap.add_argument("--e2g-hca", default="", help="Heart Cell Atlas scE2G links (chr start end TargetGene CellType) [optional]")
     ap.add_argument("--families", required=True, help="CHROM POS REF ALT N_FAM FAMILIES (no header)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--chunksize", type=int, default=50000)
@@ -366,7 +373,7 @@ def main():
     dup = cbp.duplicated(KEY)
     if dup.any():
         sys.exit(f"ERROR: {int(dup.sum())} duplicated variants in the ChromBPNet summary")
-    cbp = e2g_annotation(cbp, args.e2g_fetal, args.e2g_cardioid, out, stats)
+    cbp = e2g_annotation(cbp, args.e2g_fetal, args.e2g_cardioid, out, stats, args.e2g_hca or None)
     pai = read_promoterai(args.promoterai, stats)
     fam = pd.read_csv(args.families, sep="\t", header=None, names=KEY + ["N_FAM", "FAMILIES"],
                       dtype={"CHROM": str, "POS": int, "REF": str, "ALT": str, "N_FAM": int, "FAMILIES": str})
@@ -412,7 +419,8 @@ def main():
                  f"  top cardiac |logFC| of prioritized variants >= 0.25/0.5/1/1.5/2: "
                  f"{'/'.join(str(v) for v in c['cardiac_top_abs_logfc_ge'].values())}\n"
                  f"scE2G: {e['prioritized_with_any_link']} of {e['prioritized_variants']} prioritized variants overlap a link "
-                 f"(fetal {e['fetal_heart']['variants_with_link']}, cardioid {e['cardioid']['variants_with_link']})\n"
+                 f"(fetal {e['fetal_heart']['variants_with_link']}, cardioid {e['cardioid']['variants_with_link']}"
+                 + (f", Heart Cell Atlas {e['hca_heart']['variants_with_link']}" if "hca_heart" in e else "") + ")\n"
                  f"PromoterAI: {p['variants']} variants ({p['variants_scored']} scored); |score| >= 0.1/0.2/0.5: "
                  f"{'/'.join(str(v) for v in p['variants_abs_ge'].values())}\n"
                  f"Table: {t['variants']} variants (ChromBPNet only {t['chrombpnet_only']}, PromoterAI only "

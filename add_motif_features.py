@@ -23,8 +23,8 @@ Rows need the MOTIF_* columns of nc_filter_score.py and D.motif_clusters ({"C7":
 """
 import sys
 
-MARK = "/* motif-features v2 */"
-OLD_MARKS = ["/* motif-features */"]
+MARK = "/* motif-features v3 */"
+OLD_MARKS = ["/* motif-features */", "/* motif-features v2 */"]
 
 CSS = """
 .rowcount{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -148,6 +148,9 @@ $("#fmotif").addEventListener("input", () => { shown = PAGE; renderMatrix(); ren
     ? `<svg''', '''  o.push(`<text x="${W - m.r}" y="11" text-anchor="end" font-size="12" fill="var(--muted)">n = ${fmtInt(pts.length)} variants</text>`);
   $("#plot").innerHTML = pts.length
     ? `<svg''')
+    # scE2G source names: Heart Cell Atlas
+    rep('''const SETN = {scE2G_fetal: "Fetal heart", scE2G_cardioid: "Cardioid"};''',
+        '''const SETN = {scE2G_fetal: "Fetal heart", scE2G_cardioid: "Cardioid", scE2G_hca: "Heart Cell Atlas"};''')
     # gene links: Affinage, GTEx (bulk tissues), Human Protein Atlas (single cell types)
     rep('''                  L.push(["GenCC", `https://search.thegencc.org/genes/${encodeURIComponent(r.SYMBOL)}`]); }''',
         '''                  L.push(["GenCC", `https://search.thegencc.org/genes/${encodeURIComponent(r.SYMBOL)}`]);

@@ -310,7 +310,7 @@ const groupsEn = s => s || "";
 const KNOWN = ["—","HCM GWAS","Other cardiac","HCM panel","HCM (GenCC ≥ moderate)"];
 const NAFF = D.groups.filter(g => g === "Affected").length, NUNA = D.groups.filter(g => g === "Unaffected").length;
 const MAXAF = D.params.max_af !== undefined ? D.params.max_af : 0.01;            // step 2 cut: what the tables hold
-/* motif-features v2 */
+/* motif-features v3 */
 // ---- cardioid TF motifs (step 2: variants in a promoter or prioritized by ChromBPNet) ----
 const MOTIF_CT = D.motif_clusters || {};
 const hasMotifData = Object.keys(MOTIF_CT).length > 0;
@@ -907,7 +907,7 @@ function kvBlock(title, kv){
 }
 function ncBlocks(r){
   const drop = (items, label) => items.length ? {html: `<details class="dd"><summary>${esc(label)}</summary><ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`} : "";
-  const SETN = {scE2G_fetal: "Fetal heart", scE2G_cardioid: "Cardioid"};
+  const SETN = {scE2G_fetal: "Fetal heart", scE2G_cardioid: "Cardioid", scE2G_hca: "Heart Cell Atlas"};
   const e2g = (r.gene_e2g_links || "").split(";").filter(Boolean).map(x => { const i = x.indexOf(":"); return i < 0 ? ["", x] : [x.slice(0, i), x.slice(i + 1)]; })
       .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], undefined, {numeric: true}));
   const bySet = {}; e2g.forEach(([st]) => bySet[st] = (bySet[st] || 0) + 1);

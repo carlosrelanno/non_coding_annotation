@@ -24,8 +24,8 @@ Hard filters (in this order; same rules as the SNV pipeline):
 
 Target genes of a variant (one output row per gene; 'gene_links' lists every link type):
   promoter    a TSS within the promoter window (PROM_GENE)
-  scE2G       a fetal heart or cardioid scE2G element overlapping the variant is linked to the gene
-              (E2G_GENE of the region filter, any cell type, plus CBP_E2G_GENE)
+  scE2G       a fetal heart, cardioid or Heart Cell Atlas scE2G element overlapping the variant is linked
+              to the gene (E2G_GENE of the region filter, any cell type, plus CBP_E2G_GENE of step 0a)
   proximity   the variant is within 10 kb upstream or downstream of the gene (PROX_UP, PROX_DOWN)
   nearest     nearest genes from the ChromBPNet summary, only when there is no other link
 
@@ -415,7 +415,7 @@ def main():
     df = df.assign(MAF=maf)[maf < args.max_af]
     funnel["frequency"] = len(df)
     for c in ("PROM_GENE", "E2G_GENE", "CBP_E2G_GENE", "PROX_UP", "PROX_DOWN", "CBP_NEAREST", "E2G_LINK",
-              "CBP_E2G_FETAL", "CBP_E2G_CARDIOID", "PAI_DETAIL", "CBP_N_PRIO", "CBP_N_PRIO_CARDIAC",
+              "CBP_E2G_FETAL", "CBP_E2G_CARDIOID", "CBP_E2G_HCA", "PAI_DETAIL", "CBP_N_PRIO", "CBP_N_PRIO_CARDIAC",
               "CBP_LOGFC_ANY", "CBP_LOGFC_CARDIAC", "CBP_MODEL_ANY", "CBP_MODEL_CARDIAC"):
         if c not in df:
             log(f"WARNING: column {c} missing; treated as empty")
@@ -439,8 +439,12 @@ def main():
     funnel["with_target_gene"] = int(g.variant_id.nunique())
     d = g.merge(df, on="variant_id", how="left")
     d["gene_e2g_links"] = [gene_detail(a, s) for a, s in zip(d.E2G_LINK, d.SYMBOL)]
-    d["gene_cbp_e2g"] = [";".join(x for x in (gene_detail(f, s), gene_detail(c, s)) if x)
-                         for f, c, s in zip(d.CBP_E2G_FETAL, d.CBP_E2G_CARDIOID, d.SYMBOL)]
+    d["gene_cbp_e2g"] = [";".join(x for x in (gene_detail(f, s), gene_detail(c, s), gene_detail(h, s)) if x)
+                         for f, c, h, s in zip(d.CBP_E2G_FETAL, d.CBP_E2G_CARDIOID, d.CBP_E2G_HCA, d.SYMBOL)]
+    # Heart Cell Atlas links (step 0a only, not in the region filter): added to the per-gene link list
+    d["gene_e2g_links"] = [";".join(dict.fromkeys([x for x in e.split(";") if x] +
+                                                   [f"scE2G_hca:{ct}" for ct in gene_detail(h, s).split(";") if ct]))
+                           for e, h, s in zip(d.gene_e2g_links, d.CBP_E2G_HCA, d.SYMBOL)]
     d = classify(d, args)
     d["Gene"] = d.SYMBOL.map(sym2ens).fillna("")
     d = fs.annotate_genes(d, ann, args.tau_min)
@@ -513,7 +517,7 @@ FRONT = ["variant_id", "CHROM", "POS", "ID", "REF", "ALT", "FILTER", "site_pass"
          "CBP_level", "CBP_logfc_level_set", "CBP_model_level_set",
          "CBP_PRIO", "CBP_N_PRIO", "CBP_N_PRIO_CARDIAC", "CBP_LOGFC_CARDIAC", "CBP_MODEL_CARDIAC",
          "CBP_LOGFC_ANY", "CBP_MODEL_ANY", "CBP_JSD_ANY", "CBP_AAQ_ANY", "CBP_MAX_ABS_LOGFC", "CBP_PRIO_MODELS",
-         "gene_e2g_links", "gene_cbp_e2g", "CBP_E2G_N_CELLTYPES",
+         "gene_e2g_links", "gene_cbp_e2g", "CBP_E2G_HCA", "CBP_E2G_N_CELLTYPES",
          "MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL",
          "MAF", "maf_tier", "gnomADv4_grpmax_joint", "N_FAM", "FAMILIES",
          "seg_tier", "n_affected", "n_affected_carrier", "n_affected_carrier_lowq", "n_affected_hom",

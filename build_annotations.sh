@@ -26,7 +26,7 @@ CONF=${CONF:-$HERE/noncoding.conf}
 source "$CONF"
 source "$CONDA_SH"
 
-for f in "$CBP_SUMMARY" "$CBP_MODELS" "$PAI_SCORES" "$E2G_FETAL" "$E2G_CARDIOID"; do
+for f in "$CBP_SUMMARY" "$CBP_MODELS" "$PAI_SCORES" "$E2G_FETAL" "$E2G_CARDIOID" ${E2G_HCA:+"$E2G_HCA"}; do
     [[ -s "$f" ]] || { echo "ERROR: file not found: $f" >&2; exit 1; }
 done
 mkdir -p "$ANNOT_OUT"
@@ -53,7 +53,7 @@ echo "[$(date)] families.tsv: $(wc -l < "$ANNOT_OUT/families.tsv") distinct vari
 conda activate "$CONDA_ENV"
 python3 "$PIPE_DIR/build_annotations.py" \
     --chrombpnet "$CBP_SUMMARY" --models "$CBP_MODELS" --promoterai "$PAI_SCORES" \
-    --e2g-fetal "$E2G_FETAL" --e2g-cardioid "$E2G_CARDIOID" \
+    --e2g-fetal "$E2G_FETAL" --e2g-cardioid "$E2G_CARDIOID" ${E2G_HCA:+--e2g-hca "$E2G_HCA"} \
     --families "$ANNOT_OUT/families.tsv" --out-dir "$ANNOT_OUT"
 
 bgzip -f "$ANNOT_OUT/variant_annotations.tsv"
