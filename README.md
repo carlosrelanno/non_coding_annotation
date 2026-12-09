@@ -1,4 +1,4 @@
-# 🫀 Non-coding variant pipeline · HCM families
+# Non-coding variant pipeline · HCM families
 
 Prioritization of **non-coding variants** in 13 families with non-sarcomeric hypertrophic
 cardiomyopathy (WGS). The pipeline links each variant to its target genes and scores it with
@@ -29,7 +29,7 @@ It follows the conventions of `snv_pipeline`:
 
 ---
 
-## 📋 Steps
+## Steps
 
 | Step | Script | Scope | Output (under `OUT_BASE`) |
 |:-:|---|---|---|
@@ -44,7 +44,7 @@ It follows the conventions of `snv_pipeline`:
 
 ---
 
-## 🚀 Usage
+## Usage
 
 ```bash
 cd /bioit/crelanor/genome.analysis/noncoding_stanford/noncoding_pipeline
@@ -60,16 +60,16 @@ bash run_combined.sh                  # combined reports, run directly (a few se
 bash run_combined.sh H558 H109        # only these families
 ```
 
-> 💡 Every change of code, input or parameter changes the signature of the affected step, so
+> Every change of code, input or parameter changes the signature of the affected step, so
 > `run_noncoding.sh` reruns that step and the steps after it without being told.
 > `run_combined.sh` reads the step 2 outputs, so run it again after step 2 has run.
 
-> ⚠️ Steps 0a and 0b need `bgzip` and `tabix`, which live in the `segregation` and `bcftools`
+> Steps 0a and 0b need `bgzip` and `tabix`, which live in the `segregation` and `bcftools`
 > conda environments, not in `base`.
 
 ---
 
-## 🧬 How a variant is scored
+## How a variant is scored
 
 ### Target genes
 
@@ -108,18 +108,18 @@ The variant level is the higher of the ChromBPNet and PromoterAI levels.
 
 | | Source | Columns |
 |---|---|---|
-| 🧩 **Cardioid motif hits** | Reference motif instances per cardioid cluster (`MOTIF_DIR`). Tested for promoter and ChromBPNet-prioritized variants: SNVs, deletions and insertions inside a motif | `MOTIF_*` |
-| 🔀 **Fi-NeMo REF/ALT** | Motifs the ChromBPNet models use at the variant base, called on DeepSHAP contribution scores for the REF and ALT sequences (30 models: 29 cardioid + HLHS endothelial) (`FINEMO_TABLE`) | `FINEMO_*` |
+| **Cardioid motif hits** | Reference motif instances per cardioid cluster (`MOTIF_DIR`). Tested for promoter and ChromBPNet-prioritized variants: SNVs, deletions and insertions inside a motif | `MOTIF_*` |
+| **Fi-NeMo REF/ALT** | Motifs the ChromBPNet models use at the variant base, called on DeepSHAP contribution scores for the REF and ALT sequences (30 models: 29 cardioid + HLHS endothelial) (`FINEMO_TABLE`) | `FINEMO_*` |
 
 Fi-NeMo compares, per variant, model and motif family, the strongest hit coefficient in REF and in ALT:
 
 | Call | Rule |
 |---|---|
-| 🔴 lost | hit in REF, none in ALT |
-| 🔴 weakened | log2(ALT/REF) ≤ −1 |
-| 🟠 gained | no hit in REF; ALT hit with correlation ≥ 0.8 |
-| 🟠 strengthened | log2(ALT/REF) ≥ +1; correlation ≥ 0.8 |
-| ⚪ stable | anything else |
+| lost | hit in REF, none in ALT |
+| weakened | log2(ALT/REF) ≤ −1 |
+| gained | no hit in REF; ALT hit with correlation ≥ 0.8 |
+| strengthened | log2(ALT/REF) ≥ +1; correlation ≥ 0.8 |
+| stable | anything else |
 
 The Fi-NeMo table is built on Sherlock, where the Fi-NeMo results are, and then copied to
 `FINEMO_TABLE`:
@@ -130,7 +130,7 @@ python3 finemo_summarize.py --results-dir <finemo_ref_alt/results> --out finemo_
 
 ---
 
-## 📊 Reports
+## Reports
 
 Each family report is a single HTML file (no server needed) with:
 
@@ -165,13 +165,13 @@ python3 make_combined_template.py "$SNV_PIPE_DIR/snv_report_template.html" combi
 
 ---
 
-## 🗂️ Files
+## Files
 
 | File | What it is |
 |---|---|
 | `noncoding.conf` | Paths, cluster options, thresholds |
-| `chrombpnet_models.tsv` | ✏️ ChromBPNet models: label, group, cell type, `cardiac` yes/no (edited by hand) |
-| `cardioid_cell_types.tsv` | ✏️ Cardioid cluster → cell type levels (edited by hand) |
+| `chrombpnet_models.tsv` | ChromBPNet models: label, group, cell type, `cardiac` yes/no (edited by hand) |
+| `cardioid_cell_types.tsv` | Cardioid cluster → cell type levels (edited by hand) |
 | `download_cardioid_motif_hits.sh` | Downloads the cardioid motif hit calls as `cardioid_C<n>_<cell type>.bed.gz` |
 | `finemo_summarize.py` | Fi-NeMo `hits_long` → per-variant REF/ALT motif table |
 | `nc_gene_variant_counts.py` | Unique variants per gene across the cohort (tables + figures) |
@@ -179,7 +179,7 @@ python3 make_combined_template.py "$SNV_PIPE_DIR/snv_report_template.html" combi
 
 ---
 
-## ⚙️ Requirements
+## Requirements
 
 - SGE (`qsub -P prod`).
 - Conda environment `segregation`: Python 3.11, pandas, cyvcf2, htslib.
