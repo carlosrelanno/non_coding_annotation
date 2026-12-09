@@ -38,7 +38,7 @@ It follows the conventions of `snv_pipeline`:
 | **1** | `nc_segregation.py` | family | `segregation/<FAM>.nc.segregation.tsv.gz` + `.meta.json` |
 | **2** | `nc_filter_score.py` | family | `candidates/<FAM>.candidates.tsv.gz`, `.heart_all`, `.nonheart.candidates`, `.candidates.json` |
 | **3** | `nc_report.py` + `nc_report_template.html` | family + index | `reports/<FAM>.nc_report.html`, `reports/index.html` |
-| — | `run_combined.sh` → `combined_report.py` | family + index | `combined_reports/reports/` (coding + non-coding in one table) |
+| end | `run_combined.sh` → `combined_report.py` | family + index | `combined_reports/reports/` (coding + non-coding in one table) |
 
 `nc_job.sh` wraps every SGE job. It writes the step's signature only when the job succeeds.
 
@@ -55,14 +55,17 @@ bash run_noncoding.sh --force 2       # rerun step 2 and everything after it (e.
 bash run_noncoding.sh --only 3        # run only one step
 bash run_noncoding.sh --adopt         # once, if steps 0a/0b were run by hand: accept their outputs
 bash run_noncoding.sh -c other.conf   # use another configuration file
+bash run_noncoding.sh --no-combined   # do not submit the combined report at the end
 
-bash run_combined.sh                  # combined reports, run directly (a few seconds per family)
+bash run_combined.sh                  # combined reports by hand (a few seconds per family)
 bash run_combined.sh H558 H109        # only these families
 ```
 
 > Every change of code, input or parameter changes the signature of the affected step, so
 > `run_noncoding.sh` reruns that step and the steps after it without being told.
-> `run_combined.sh` reads the step 2 outputs, so run it again after step 2 has run.
+> At the end of every run that submits something, `run_noncoding.sh` also submits the combined
+> report (`run_combined.sh` for the families of that run), held until every other job of the run
+> has finished. Use `--no-combined` to skip it, or run `bash run_combined.sh` by hand.
 
 > Steps 0a and 0b need `bgzip` and `tabix`, which live in the `segregation` and `bcftools`
 > conda environments, not in `base`.
