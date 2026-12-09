@@ -49,6 +49,11 @@ MOTIF_N_SITES, MOTIF_N_CELLTYPES, MOTIF_NAMES and MOTIF_DETAIL (one entry per mo
 name|patterns|start|end|strand|max score|effect|clusters). This is a separate prioritization flag:
 it does not change the evidence level.
 
+Fi-NeMo REF/ALT motifs (--finemo-table, optional): per-variant table from finemo_summarize.py
+(ChromBPNet DeepSHAP contribution scores + Fi-NeMo hit calling in REF and ALT, 30 models), joined by
+variant_id. FINEMO_TESTED, FINEMO_CHANGE (loss / gain / loss+gain / none), FINEMO_N_LOSS_MODELS,
+FINEMO_N_GAIN_MODELS, FINEMO_LOST, FINEMO_GAINED, FINEMO_DETAIL. Annotation only (no effect on the level).
+
 Scoring axes (not combined): variant (level, predictors), gene (known cardiac link and
 plausibility, from filter_score.annotate_genes), link type, family (segregation tier).
 """
@@ -135,6 +140,19 @@ def pai_for_gene(detail, gene):
 # ---------------------------------------------------------------- cardioid TF motifs
 
 MOTIF_COLS = ["MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL"]
+# Fi-NeMo REF/ALT motif calls (finemo_summarize.py output, joined by variant_id; --finemo-table)
+FINEMO_COLS = ["FINEMO_TESTED", "FINEMO_CHANGE", "FINEMO_N_LOSS_MODELS", "FINEMO_N_GAIN_MODELS", "FINEMO_LOST", "FINEMO_GAINED", "FINEMO_DETAIL"]
+
+
+def annotate_finemo(df, path):
+    """Adds the FINEMO_* columns (empty = variant not scored by Fi-NeMo)."""
+    fm = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+    fm = fm[[c for c in ["variant_id"] + FINEMO_COLS if c in fm]].drop_duplicates("variant_id")
+    df = df.drop(columns=[c for c in FINEMO_COLS if c in df]).merge(fm, on="variant_id", how="left")
+    for c in FINEMO_COLS:
+        df[c] = df[c].fillna("") if c in df else ""
+    return df, {"tested": int((df.FINEMO_TESTED == "yes").sum()),
+                "change": df.loc[df.FINEMO_TESTED == "yes", "FINEMO_CHANGE"].value_counts().to_dict()}
 
 
 def motif_files(motif_dir, exclude):
@@ -375,6 +393,7 @@ def main():
     ap.add_argument("--min-level", choices=["none", "supporting", "moderate", "strong"], default="supporting")
     ap.add_argument("--motif-dir", default="", help="folder with cardioid_C<n>_<cell type>.bed.gz motif hit calls (+ .tbi) [none]")
     ap.add_argument("--motif-exclude", default="_save", help="skip motif files whose name contains this [_save]")
+    ap.add_argument("--finemo-table", default="", help="Fi-NeMo REF/ALT per-variant table (finemo_summarize.py) [none]")
     args = ap.parse_args()
 
     sys.path.insert(0, args.snv_pipe_dir)
@@ -432,6 +451,16 @@ def main():
         else:
             log(f"WARNING: --motif-dir {args.motif_dir} not found; no motif annotation")
     for c in MOTIF_COLS:
+        if c not in df:
+            df[c] = ""
+    finemo_stats = {}
+    if args.finemo_table:
+        if os.path.isfile(args.finemo_table):
+            df, finemo_stats = annotate_finemo(df, args.finemo_table)
+            log(f"Fi-NeMo: {finemo_stats['tested']} variants scored; {finemo_stats['change']}")
+        else:
+            log(f"WARNING: --finemo-table {args.finemo_table} not found; no Fi-NeMo annotation")
+    for c in FINEMO_COLS:
         if c not in df:
             df[c] = ""
 
@@ -494,6 +523,7 @@ def main():
                   | {"min_affected_carriers": min_aff, "max_unaffected_carriers": max_una},
         "samples": samples, "step1_params": p1, "funnel_variants": funnel,
         "motif_dir": args.motif_dir, "motif_clusters": motif_clusters, "motif_stats_after_frequency": motif_stats,
+        "finemo_table": args.finemo_table, "finemo_stats_after_frequency": finemo_stats,
         "candidates": {"variants": int(len(v)), "rows": int(len(cand)),
                        "by_level": v.var_level.value_counts().to_dict(),
                        "by_best_link": cand.sort_values("best_link_n", ascending=False)
@@ -503,7 +533,8 @@ def main():
                                                .PAI_level.value_counts().to_dict(),
                        "ChromBPNet_level": v[v.CBP_level != "none"].CBP_level.value_counts().to_dict(),
                        "genes": int(cand.SYMBOL.nunique()),
-                       "motif_hit": int((v.MOTIF_HIT == "yes").sum())},
+                       "motif_hit": int((v.MOTIF_HIT == "yes").sum()),
+                       "finemo_change": v.loc[v.FINEMO_TESTED == "yes", "FINEMO_CHANGE"].value_counts().to_dict()},
     }
     Path(f"{out}.candidates.json").write_text(json.dumps(summary, indent=2))
     log(json.dumps(funnel))
@@ -519,6 +550,7 @@ FRONT = ["variant_id", "CHROM", "POS", "ID", "REF", "ALT", "FILTER", "site_pass"
          "CBP_LOGFC_ANY", "CBP_MODEL_ANY", "CBP_JSD_ANY", "CBP_AAQ_ANY", "CBP_MAX_ABS_LOGFC", "CBP_PRIO_MODELS",
          "gene_e2g_links", "gene_cbp_e2g", "CBP_E2G_HCA", "CBP_E2G_N_CELLTYPES",
          "MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL",
+         "FINEMO_TESTED", "FINEMO_CHANGE", "FINEMO_N_LOSS_MODELS", "FINEMO_N_GAIN_MODELS", "FINEMO_LOST", "FINEMO_GAINED", "FINEMO_DETAIL",
          "MAF", "maf_tier", "gnomADv4_grpmax_joint", "N_FAM", "FAMILIES",
          "seg_tier", "n_affected", "n_affected_carrier", "n_affected_carrier_lowq", "n_affected_hom",
          "n_affected_noncarrier", "n_affected_uncalled", "n_unaffected", "n_unaffected_carrier",
