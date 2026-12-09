@@ -43,7 +43,8 @@ NONCODING = ["gene_links", "best_link", "effect_direction", "predictors_agree", 
              "CBP_N_PRIO_CARDIAC", "CBP_LOGFC_CARDIAC", "CBP_MODEL_CARDIAC", "CBP_LOGFC_ANY", "CBP_MODEL_ANY",
              "CBP_JSD_ANY", "CBP_AAQ_ANY", "CBP_MAX_ABS_LOGFC", "CBP_PRIO_MODELS", "CBP_E2G_GENE", "gene_e2g_links",
              "CBP_NEAREST", "N_FAM", "FAMILIES", "ATAC_PEAK", "PROX_UP", "PROX_DOWN", "PROM_LINK",
-             "MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL"]
+             "MOTIF_HIT", "MOTIF_N", "MOTIF_N_SITES", "MOTIF_N_CELLTYPES", "MOTIF_NAMES", "MOTIF_DETAIL",
+             "FINEMO_TESTED", "FINEMO_CHANGE", "FINEMO_N_LOSS_MODELS", "FINEMO_N_GAIN_MODELS", "FINEMO_LOST", "FINEMO_GAINED", "FINEMO_DETAIL"]
 FALSY = {"", ".", "False", "nan", "NA", "None"}
 
 

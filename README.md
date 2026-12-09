@@ -39,3 +39,12 @@ bash run_noncoding.sh --force 2      # rerun step 2 (e.g. after changing the lev
   - ChromBPNet: prioritized by >= 1 model of the chosen set (`CBP_LEVEL_MODELS`, cardiac by
     default); top |logFC| >= `CBP_STRONG_LOGFC` strong, >= `CBP_MODERATE_LOGFC` moderate,
     otherwise supporting. Thresholds are provisional.
+- TF motifs (annotation only, they do not change the level):
+  - Cardioid motif hit calls (`MOTIF_DIR`): promoter and ChromBPNet-prioritized variants that overlap
+    a reference motif instance (`MOTIF_*` columns).
+  - Fi-NeMo REF/ALT (`FINEMO_TABLE`): motifs the ChromBPNet models use at the variant base in REF and
+    ALT (DeepSHAP + Fi-NeMo, 30 models). Per variant, model and motif family, max hit coefficient in
+    each allele: lost (no ALT hit), weakened (log2 ALT/REF <= -1), gained (no REF hit, ALT hit
+    correlation >= 0.8), strengthened (log2 >= +1, correlation >= 0.8), otherwise stable
+    (`FINEMO_*` columns). The table is made on Sherlock from the Fi-NeMo results with
+    `finemo_summarize.py --results-dir <results> --out finemo_variant_annot.tsv.gz`.

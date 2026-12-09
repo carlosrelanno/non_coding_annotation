@@ -16,6 +16,10 @@ Adds:
     motif; coding rows and promoter variants not prioritized by ChromBPNet are kept
   * motifs called in a cardioid cell type whose ChromBPNet model prioritizes the variant are highlighted (★) and
     listed first (model names with Ci_<n> -> cluster C<n>)
+  * Fi-NeMo REF/ALT motifs (ChromBPNet contribution scores, 30 models): block in the variant detail with each
+    motif family and, per model, REF -> ALT hit coefficient and its call (lost, weakened, gained, strengthened,
+    stable); models whose cardioid cluster prioritizes the variant get a star; flags "motif lost / gained";
+    toolbar select to keep only ChromBPNet variants with a Fi-NeMo motif change
   * gene links: Affinage, GTEx portal (bulk tissues) and Human Protein Atlas (single cell types)
   * "X of Y variants shown (Z rows)" next to the toolbar, updated with every filter
   * number of variants shown next to the plot title and inside the plot (so it is in the SVG/PNG export)
@@ -23,8 +27,8 @@ Rows need the MOTIF_* columns of nc_filter_score.py and D.motif_clusters ({"C7":
 """
 import sys
 
-MARK = "/* motif-features v3 */"
-OLD_MARKS = ["/* motif-features */", "/* motif-features v2 */"]
+MARK = "/* motif-features v4 */"
+OLD_MARKS = ["/* motif-features */", "/* motif-features v2 */", "/* motif-features v3 */"]
 
 CSS = """
 .rowcount{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -36,6 +40,9 @@ details.mot li{margin:2px 0}
 .motlinks{font-size:12px;margin:2px 0 2px 16px;color:var(--muted)}
 .motprio{color:var(--fg);font-weight:600}
 .motstar{color:var(--accent);font-weight:600}
+.fn-loss{color:#C0392B;font-weight:600}
+.fn-gain{color:#D9822B;font-weight:600}
+.fn-stable{color:var(--muted)}
 .motlinks a{margin-right:6px;color:var(--accent);font-weight:600;text-decoration:none}
 </style>"""
 
@@ -90,6 +97,54 @@ function motifBlock(r){
     ["Motifs (★ first, then most cell types)", {html}],
   ]);
 }
+// ---- Fi-NeMo REF/ALT motif calls (step 2 columns FINEMO_*) ----
+const hasFinemo = D.rows.some(r => r.FINEMO_TESTED);
+const FN_RANK = {lost: 0, weakened: 1, gained: 2, strengthened: 3, stable: 4};
+function parseFinemo(r){
+  return (r.FINEMO_DETAIL || "").split(";").filter(Boolean).map(x => {
+    const i = x.indexOf("|"), fam = x.slice(0, i);
+    const ms = x.slice(i + 1).split(",").filter(Boolean).map(e => { const [model, status, ref, alt, corr] = e.split(":");
+      return {model, status, ref: ref === "" ? NaN : +ref, alt: alt === "" ? NaN : +alt, corr: corr === "" ? NaN : +corr}; });
+    return {fam, ms};
+  });
+}
+const fnCluster = m => { const k = m.match(/^Ci_(\\d+(?:_\\d+)?)$/); return k ? "C" + k[1] : ""; };
+const fnModelName = m => { const c = fnCluster(m);
+  return c ? `${m}${MOTIF_CT[c] ? " · " + MOTIF_CT[c] : ""}` : m === "Ci_EC" ? "Ci_EC · endothelial" : m === "endothelial__parent" ? "HLHS endothelial" : m; };
+const fnCoef = v => isNaN(v) ? "–" : v < 10 ? v.toFixed(2) : v.toFixed(1);
+function fnChange(x){
+  if (isNaN(x.ref) && isNaN(x.alt)) return "";
+  if (isNaN(x.ref) || isNaN(x.alt)) return `${fnCoef(x.ref)} → ${fnCoef(x.alt)}`;
+  const l2 = Math.log2(x.alt / x.ref);
+  return `${fnCoef(x.ref)} → ${fnCoef(x.alt)} (log2 ${l2 >= 0 ? "+" : ""}${l2.toFixed(1)})`;
+}
+function finemoBlock(r){
+  if (!isNCrow(r) || !r.FINEMO_TESTED) return "";
+  const fams = parseFinemo(r);
+  if (!fams.length) return kvBlock("TF motifs REF vs ALT (Fi-NeMo)", [["Motif hits", "none at the variant base in any model"]]);
+  const P = prioClusters(r);
+  const cnt = (ms, sts) => ms.filter(x => sts.includes(x.status)).length;
+  const html = fams.map(F => {
+    const ms = F.ms.slice().sort((a, b) => P.has(fnCluster(b.model)) - P.has(fnCluster(a.model)) || FN_RANK[a.status] - FN_RANK[b.status]
+      || clSort(a.model, b.model));
+    const parts = [["lost", cnt(ms, ["lost"])], ["weakened", cnt(ms, ["weakened"])], ["gained", cnt(ms, ["gained"])],
+                   ["strengthened", cnt(ms, ["strengthened"])], ["stable", cnt(ms, ["stable"])]].filter(([, n]) => n)
+      .map(([k, n]) => `<span class="${k === "lost" || k === "weakened" ? "fn-loss" : k === "stable" ? "fn-stable" : "fn-gain"}">${k} ${n}</span>`).join(", ");
+    const np = ms.filter(x => P.has(fnCluster(x.model)) && x.status !== "stable").length;
+    const jl = motifTerms(F.fam.replace(/^combined_cluster#\\d+$/, "")).map(t => `<a href="https://jaspar.elixir.no/search?q=${encodeURIComponent(t)}&tax_group=vertebrates" target="_blank" rel="noopener">${esc(t)}</a>`).join("");
+    const li = ms.map(x => { const cls = x.status === "lost" || x.status === "weakened" ? "fn-loss" : x.status === "stable" ? "fn-stable" : "fn-gain";
+      return `<li${P.has(fnCluster(x.model)) ? ' class="motprio"' : ""}>${P.has(fnCluster(x.model)) ? "★ " : ""}${esc(fnModelName(x.model))} · <span class="${cls}">${esc(x.status)}</span> · coef ${esc(fnChange(x))}`
+        + (isNaN(x.corr) ? "" : ` <span class="faint">corr ${x.corr.toFixed(2)}</span>`) + `</li>`; }).join("");
+    return `<details class="mot"><summary><b>${esc(F.fam)}</b> · ${ms.length} model${ms.length === 1 ? "" : "s"}: ${parts}`
+      + (np ? ` · <span class="motstar">★ ${np} changed in a prioritizing cell type</span>` : "") + `</summary>`
+      + (jl ? `<div class="motlinks">JASPAR: ${jl}</div>` : "") + `<ul>${li}</ul></details>`;
+  }).join("");
+  return kvBlock("TF motifs REF vs ALT (Fi-NeMo)", [
+    ["Lost or weakened", r.FINEMO_LOST ? {html: `<span class="fn-loss">${esc(r.FINEMO_LOST.replace(/,/g, ", "))}</span> <span class="faint">(${r.FINEMO_N_LOSS_MODELS} models)</span>`} : "none"],
+    ["Gained or strengthened", r.FINEMO_GAINED ? {html: `<span class="fn-gain">${esc(r.FINEMO_GAINED.replace(/,/g, ", "))}</span> <span class="faint">(${r.FINEMO_N_GAIN_MODELS} models)</span>`} : "none"],
+    ["Motifs at the variant (changed first)", {html}],
+  ]);
+}
 function renderCount(rs){
   const all = tab === "hcm" ? HCM : D.rows.filter(r => tab === "pass" ? isPass(r) : !isPass(r));
   const uv = xs => new Set(xs.map(r => r.variant_id)).size;
@@ -119,7 +174,8 @@ def patch(s):
     # toolbar: motif checkbox and row counter
     rep('''<label class="chk" id="fmendel-wrap" hidden><input type="checkbox" id="fmendel"> hide Mendelian errors</label>''',
         '''<label class="chk" id="fmendel-wrap" hidden><input type="checkbox" id="fmendel"> hide Mendelian errors</label>
-      <label class="chk" id="fmotif-wrap" hidden title="Hide ChromBPNet-prioritized variants that do not overlap a cardioid TF motif (coding variants and promoter-only variants stay)"><input type="checkbox" id="fmotif"> ChromBPNet variants: only with a TF motif</label>''')
+      <label class="chk" id="fmotif-wrap" hidden title="Hide ChromBPNet-prioritized variants that do not overlap a cardioid TF motif (coding variants and promoter-only variants stay)"><input type="checkbox" id="fmotif"> ChromBPNet variants: only with a TF motif</label>
+      <select id="ffinemo" hidden aria-label="Fi-NeMo motif change" title="Fi-NeMo REF/ALT motifs; applies to ChromBPNet-prioritized variants only (coding and promoter-only variants stay)"><option value="">Fi-NeMo: all</option><option value="change">Fi-NeMo: motif lost or gained</option><option value="loss">Fi-NeMo: motif lost / weakened</option><option value="gain">Fi-NeMo: motif gained</option></select>''')
     rep('''<span class="spacer"></span>
       <button class="btn" id="export">''', '''<span class="spacer"></span>
       <span class="rowcount" id="rowcount" aria-live="polite"></span>
@@ -128,12 +184,16 @@ def patch(s):
     rep("const DEFAF = ", JS_DEFS + "const DEFAF = ")
     # filters and search
     rep('''  if ($("#fmendel").checked)''', '''  if ($("#fmotif").checked) rs = rs.filter(r => !isNCrow(r) || !isCbpPrio(r) || r.MOTIF_HIT === "yes");
+  const ffn = $("#ffinemo").value;
+  if (ffn) rs = rs.filter(r => !isNCrow(r) || !isCbpPrio(r) || (ffn === "change" ? ["loss", "gain", "loss+gain"] : ffn === "loss" ? ["loss", "loss+gain"] : ["gain", "loss+gain"]).includes(r.FINEMO_CHANGE));
   if ($("#fmendel").checked)''')
-    rep('''if (q) rs = rs.filter(r => [''', '''if (q) rs = rs.filter(r => [r.MOTIF_NAMES, ''')
+    rep('''if (q) rs = rs.filter(r => [''', '''if (q) rs = rs.filter(r => [r.MOTIF_NAMES, r.FINEMO_LOST, r.FINEMO_GAINED, ''')
     rep('''$("#morebtn").addEventListener("click", () => { shown += PAGE; renderBody(); });''',
         '''$("#morebtn").addEventListener("click", () => { shown += PAGE; renderBody(); });
 $("#fmotif-wrap").hidden = !hasMotifData;
-$("#fmotif").addEventListener("input", () => { shown = PAGE; renderMatrix(); renderBody(); });''')
+$("#fmotif").addEventListener("input", () => { shown = PAGE; renderMatrix(); renderBody(); });
+$("#ffinemo").hidden = !hasFinemo;
+$("#ffinemo").addEventListener("input", () => { shown = PAGE; renderMatrix(); renderBody(); });''')
     # counters
     rep('''function renderBody(){
   const rs = rows();''', '''function renderBody(){
@@ -163,7 +223,11 @@ $("#fmotif").addEventListener("input", () => { shown = PAGE; renderMatrix(); ren
   const f = [];''', '''function flagList(r){
   const f = [];
   if (isNCrow(r) && r.MOTIF_HIT === "yes") f.push(["good", `motif ×${r.MOTIF_N}` + (parseMotifs(r).some(x => x.cl.some(c => prioClusters(r).has(c))) ? " ★" : ""),
-      `Overlaps ${r.MOTIF_N} cardioid TF motif${+r.MOTIF_N === 1 ? "" : "s"} (${r.MOTIF_N_SITES} sites, ${r.MOTIF_N_CELLTYPES} cell types): ${(r.MOTIF_NAMES || "").replace(/,/g, ", ")}`]);''')
+      `Overlaps ${r.MOTIF_N} cardioid TF motif${+r.MOTIF_N === 1 ? "" : "s"} (${r.MOTIF_N_SITES} sites, ${r.MOTIF_N_CELLTYPES} cell types): ${(r.MOTIF_NAMES || "").replace(/,/g, ", ")}`]);
+  if (isNCrow(r) && /loss/.test(r.FINEMO_CHANGE || "")) f.push(["good", `motif lost ×${r.FINEMO_N_LOSS_MODELS}`,
+      `Fi-NeMo: ${(r.FINEMO_LOST || "").replace(/,/g, ", ")} lost or weakened in ALT (${r.FINEMO_N_LOSS_MODELS} models)`]);
+  if (isNCrow(r) && /gain/.test(r.FINEMO_CHANGE || "")) f.push(["good", `motif gained ×${r.FINEMO_N_GAIN_MODELS}`,
+      `Fi-NeMo: ${(r.FINEMO_GAINED || "").replace(/,/g, ", ")} gained or strengthened in ALT (${r.FINEMO_N_GAIN_MODELS} models)`]);''')
     # detail block: non-coding report (inline ChromBPNet block) or combined report (ncBlocks)
     a = '''      ["scE2G genes of the element", geneDrop],
 ]) + kvBlock("Family", ['''
@@ -172,9 +236,9 @@ $("#fmotif").addEventListener("input", () => { shown = PAGE; renderMatrix(); ren
 function detail(r){'''
     if s.count(a) == 1:
         s = s.replace(a, '''      ["scE2G genes of the element", geneDrop],
-]) + motifBlock(r) + kvBlock("Family", [''')
+]) + motifBlock(r) + finemoBlock(r) + kvBlock("Family", [''')
     elif s.count(b) == 1:
-        s = s.replace(b, '''    ]) + motifBlock(r);
+        s = s.replace(b, '''    ]) + motifBlock(r) + finemoBlock(r);
 }
 function detail(r){''')
     else:
