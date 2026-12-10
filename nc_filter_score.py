@@ -264,8 +264,15 @@ def annotate_motifs(df, files, exclude_note=""):
                 f = line.split("\t")
                 if len(f) < 3:
                     continue
+                # some files split "<family> (neg.N)" over two tab-separated fields: join them back
+                while len(f) > 4 and f[4].startswith("("):
+                    f[3] = f"{f[3]} {f[4]}"
+                    del f[4]
                 name = f[3] if len(f) > 3 else "motif"
-                score = float(f[4]) if len(f) > 4 and f[4] not in ("", ".") else float("nan")
+                try:
+                    score = float(f[4]) if len(f) > 4 and f[4] not in ("", ".") else float("nan")
+                except ValueError:
+                    score = float("nan")
                 strand = f[5] if len(f) > 5 else "."
                 hits.setdefault(f[0], []).append((int(f[1]), int(f[2]), name, score, strand, cl))
     finally:
@@ -286,7 +293,7 @@ def annotate_motifs(df, files, exclude_note=""):
             ok = (s <= ws and e >= we) if kind == "insertion" else (s < we and e > ws)
             if not ok:
                 continue
-            m = re.match(r"^(.*?)\s*\((pos\.[^)]*)\)\s*$", name)
+            m = re.match(r"^(.*?)\s*\(((?:pos|neg)\.[^)]*)\)\s*$", name)
             fam, pat = (m.group(1), m.group(2)) if m else (name, "")
             fam = fam.replace("|", "_").replace(";", "_").strip() or "motif"
             k = (fam, s, e, strand)
