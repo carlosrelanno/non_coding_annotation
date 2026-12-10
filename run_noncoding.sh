@@ -7,6 +7,8 @@
 #   step 1   nc_segregation.py     segregation counts and cap, per family
 #   step 2   nc_filter_score.py    frequency, heart genes, evidence levels, per family
 #   step 3   nc_report.py          HTML report per family (+ index.html once all are done)
+#   combined run_combined.sh       coding + non-coding report of the families of this run, as a last job
+#                                  held on every job submitted in this run (only if something was submitted)
 #
 # Usage:
 #   bash run_noncoding.sh                  # all families in noncoding.conf
@@ -18,6 +20,7 @@
 #   bash run_noncoding.sh --adopt          # accept outputs already there that have no signature yet
 #                                          # (e.g. steps 0a/0b launched by hand); checks nothing else
 #   bash run_noncoding.sh -c other.conf    # another configuration file
+#   bash run_noncoding.sh --no-combined    # do not submit the combined report at the end
 #
 # --force N reruns step N and every step after it (0 = 0a, 0b = 0b). Each step writes a signature
 # (.sig) when it finishes: the md5 of its code, its inputs (size and date), the parameters that
@@ -27,7 +30,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 CONF=$HERE/noncoding.conf
-DRY=0; ADOPT=0; FORCE=""; ONLY=""; FAMS=()
+DRY=0; ADOPT=0; COMBINED=1; FORCE=""; ONLY=""; FAMS=()
 while [ $# -gt 0 ]; do
     case $1 in
         -c|--conf) CONF=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); shift 2 ;;
@@ -35,7 +38,8 @@ while [ $# -gt 0 ]; do
         -f|--force) FORCE=$2; shift 2 ;;
         -o|--only) ONLY=$2; shift 2 ;;
         --adopt) ADOPT=1; shift ;;
-        -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+        --no-combined) COMBINED=0; shift ;;
+        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
         -*) echo "Unknown option $1"; exit 1 ;;
         *) FAMS+=("$1"); shift ;;
     esac
@@ -99,13 +103,15 @@ sigof() { [[ -f "$1" ]] && cat "$1" || echo "pending"; }
 
 echo "Step 0a (cohort annotation table)"
 read -r -a ALL <<< "$FAMILIES"
-REPORT_JOBS=()
+REPORT_JOBS=(); RUN_JOBS=()
+isjob() { [[ "$1" =~ ^([0-9]+|dry_.*)$ ]]; }
 in0=$(fp "$CBP_SUMMARY" "$CBP_MODELS" "$PAI_SCORES" "$E2G_FETAL" "$E2G_CARDIOID" ${E2G_HCA:+"$E2G_HCA"} \
          $(for f in "${ALL[@]}"; do echo "$FILT_DIR/$f$REG_SUFFIX $PROM_DIR/$f$PROM_SUFFIX"; done))
 s0=$(echo "$in0 $FAMILIES $(cat "$HERE/build_annotations.sh" "$HERE/build_annotations.py" | md5)" | md5)
 sf0=$ANNOT_OUT/variant_annotations.sig
 j0=$(submit 0a "$sf0" "$s0" nc0a_annot "$MEM_STEP0A" "" "$ANNOT_OUT/variant_annotations.tsv.gz.tbi" bash "$HERE/build_annotations.sh")
 [[ -n "$j0" ]] && s0_eff=$s0 || s0_eff=$(sigof "$sf0")
+isjob "$j0" && RUN_JOBS+=("$j0")
 
 code1=$(md5 < "$HERE/nc_segregation.py")
 code2=$(cat "$HERE/nc_filter_score.py" "$SNV_PIPE_DIR/filter_score.py" | md5)
@@ -154,6 +160,7 @@ for fam in "${FAMS[@]}"; do
             --family "$fam" --candidates "$CAND_OUT/$fam" --snv-pipe-dir "$SNV_PIPE_DIR" --out "$REPORT_DIR" \
             --ped "$PED" --cohort "$COHORT" --annot-dir "$ANNOT_DIR" --report-max-af "$REPORT_MAX_AF" ${extra[@]+"${extra[@]}"})
     [[ "$j4" =~ ^([0-9]+|dry_.*)$ ]] && REPORT_JOBS+=("$j4")
+    for j in "$j1" "$j2" "$j3" "$j4"; do isjob "$j" && RUN_JOBS+=("$j"); done
 done
 
 # cohort index of the reports: after every report job submitted in this run (quick, no signature)
@@ -165,5 +172,23 @@ if wanted 3 && [[ ${#REPORT_JOBS[@]} -gt 0 ]]; then
              -hold_jid "$(IFS=,; echo "${REPORT_JOBS[*]}")" "$HERE/nc_job.sh" "$REPORT_DIR/index.sig" "index" \
              python3 "$HERE/nc_report.py" index --reports "$REPORT_DIR" --candidates-dir "$CAND_OUT" | cut -d. -f1)
         echo "Index: submitted job $id" >&2
+        RUN_JOBS+=("$id")
+    fi
+fi
+
+# combined (coding + non-coding) report: last job, after every job of this run (quick, no signature).
+# Only when this run submitted something; otherwise run it by hand: bash run_combined.sh
+if [[ $COMBINED -eq 1 ]] && { [[ -z "$O" ]] || wanted 2 || wanted 3; }; then
+    if [[ ${#RUN_JOBS[@]} -eq 0 ]]; then
+        echo "Combined report: nothing submitted in this run, not needed (bash run_combined.sh to rebuild it)" >&2
+    elif [[ $DRY -eq 1 ]]; then
+        echo "Combined report: would submit after ${#RUN_JOBS[@]} jobs (${FAMS[*]})" >&2
+    else
+        hold=$(printf '%s\n' "${RUN_JOBS[@]}" | grep -E '^[0-9]+$' | sort -u | paste -sd,)
+        # shellcheck disable=SC2086
+        id=$(cd "$HERE" && qsub -terse $QSUB_OPTS -N nc_combined -l h_vmem="${MEM_COMBINED:-8G}" -o "$HERE/logs/" \
+             -v CONF="$CONF" ${hold:+-hold_jid "$hold"} "$HERE/nc_job.sh" "$REPORT_DIR/combined.sig" "combined" \
+             bash "$HERE/run_combined.sh" "${FAMS[@]}" | cut -d. -f1)
+        echo "Combined report: submitted job $id (after ${#RUN_JOBS[@]} jobs)" >&2
     fi
 fi
